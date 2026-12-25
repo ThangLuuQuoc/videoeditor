@@ -30,8 +30,8 @@ export type ProjectStageClip = {
   durationMs: number
   /** How it comes in from the clip before (ignored on the first). */
   transition: Transition
-  /** Signed links for its voiceover lines, by storage key (voice-tracks.ts). */
-  voiceUrls?: Record<string, string>
+  /** Signed links for its voiceover and music, by storage key (audio-tracks.ts). */
+  audioUrls?: Record<string, string>
   /** Signed links for its graphics' pictures, by storage key. */
   pictureUrls?: Record<string, string>
 }

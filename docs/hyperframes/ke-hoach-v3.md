@@ -14,7 +14,7 @@
 | M6 Gia cố engine | Khung 4:5 ✅ · test hồi quy seek + bước Chrome trong CI ✅ · `Dockerfile` (app + worker) ✅ (test render + giọng đọc đạt trong container) · footage dài thật ⏳ (cần video quay màn hình thật từ chủ dự án) · lỗi chập chờn: đã ghi lại, chưa có nguyên nhân gốc |
 | M7 Deploy | ✅ **đổi phạm vi (19/10):** chỉ Docker local để test (Q3). `deploy/local/compose.yml` (app + worker + Postgres + S3); đăng nhập bằng magic link in ra log; Playwright 33/33 đạt khi chạy với stack (gồm export và giọng đọc) |
 | M8 Template & AI first cut | ✅ cấp clip + cấp video, có hoàn tác; test unit/DB/Playwright |
-| M9 Giọng đọc + phụ đề | ✅ với provider `test`; provider thật (Q5) chưa chọn; nhạc nền chưa làm |
+| M9 Giọng đọc + phụ đề | ✅ với provider `test`; provider thật (Q5) chưa chọn; ✅ nhạc nền và hiệu ứng âm thanh (25/12/2026) |
 | M10, M11 | chưa bắt đầu |
 | M12 Template theo thể loại | 🔧 **nấu ăn bước 1 ✅** (form công thức → video 9:16, graphic `list`, `step`); **ảnh (1b) ✅** với provider `test`; **đọc các bước + công thức cho cả video (1c) ✅**; **timeline (bước 2) ✅** (clip ảnh, Ken Burns, mốc thời gian, thanh chương); data, làm đẹp chưa làm |
 | M13 Ý từ OpenCreator | 🔧 (thêm 21/10): **bản dịch (A) ✅**, **bộ đăng bài (B) ✅**; AI điền form, hàng loạt, ảnh AI cùng tông, thư viện template, giao diện tiếng Việt chưa làm |
@@ -140,7 +140,7 @@ Lấy từ build plan §16, bổ sung ngưỡng đề xuất (chốt lại sau 2
 - **Đường audio:** composition có track audio (voiceover, nhạc nền); shim thêm `<Audio>`/âm thanh trên `<video>`; HyperFrames trộn audio bằng FFmpeg; `StagePlayer` phát audio đồng bộ. Test lệch tiếng/hình.
 - **Voiceover từ script:** AI viết script theo các khoảnh khắc chính → TTS qua adapter → timing theo câu.
 - **Phụ đề:** timing lấy từ TTS (không cần nhận dạng giọng nói). Preset phụ đề kiểu reels, font có đủ dấu tiếng Việt.
-- Nhạc nền: thư viện có license rõ ràng; ducking khi có giọng đọc.
+- ✅ Nhạc nền và hiệu ứng âm thanh: nhạc tự tạo bằng mã (không cần license), hoặc nhạc người dùng tải lên; tự nhỏ lại khi có giọng đọc. Chi tiết: `nguon-hieu-ung.md` §11.
 
 **Xong khi:** video có giọng đọc tiếng Việt và phụ đề khớp từng câu, export và chia sẻ được; không lệch tiếng quá 1 frame.
 
@@ -170,7 +170,7 @@ Lấy từ build plan §16, bổ sung ngưỡng đề xuất (chốt lại sau 2
 | **Data** | `stat` (số chạy), `slide` | biểu đồ cột/đường/tròn từ bảng nhỏ (dán CSV), bảng xếp hạng động | 3 |
 | **Làm đẹp** | `split` (trước/sau), `callout`, `magnifier`/`focus`, look | so sánh trước/sau bằng thanh kéo trượt, thẻ sản phẩm (tên, giá, màu), look làm mịn/tông ấm | 4 (cùng nhạc nền) |
 
-**Thiếu chung, ảnh hưởng mọi thể loại:** clip ảnh tĩnh (hiện clip phải là video), nhạc nền + giảm âm lượng khi có giọng đọc (M9 còn mở), chế độ **phủ kín khung** (cover) cho video dọc lệch tỉ lệ.
+**Thiếu chung, ảnh hưởng mọi thể loại:** clip ảnh tĩnh (hiện clip phải là video), chế độ **phủ kín khung** (cover) cho video dọc lệch tỉ lệ.
 
 **Bước 1 — Nấu ăn (✅ 19/10, chưa có ảnh):**
 - `shared/motion/recipe.ts`: `recipeSchema` (tên món, dòng phụ như "25 phút · 2 người", nguyên liệu ≤ 12 dòng, bước 1–10, ngôn ngữ vi/en) và nhãn theo ngôn ngữ ("Nguyên liệu", "Bước 2/5", "Lưu công thức").
@@ -255,4 +255,4 @@ Thêm theo milestone:
 5. ~~Thiết kế dữ liệu template cho M8 (zod trong `shared/motion`) và lấy ý kiến chủ dự án về 4 template mẫu.~~ ✅ (M8 xong)
 6. ~~M12 bước 1: template nấu ăn~~ ✅, ~~bước 1b ảnh~~ ✅ (provider `test`; chốt Q7 để bật ảnh thật). ~~áp công thức cho cả video, bước làm lời đọc~~ ✅; ~~timeline~~ ✅; tiếp theo → data → làm đẹp. Sau đó M10, M11. Còn mở: provider giọng đọc thật (Q5), nhạc nền, video thật dài để đo (mục 3), thu nhỏ image Docker (4,58 GB).
 7. **M13 (ý từ OpenCreator, thêm 21/10):** bản dịch (A) và bộ đăng bài (B) trước, rồi AI điền form (E), hàng loạt (D) cùng template data; ảnh AI cùng tông (F) khi chốt Q7; thư viện template (C) và giao diện tiếng Việt (G) sau M12. Chi tiết: mục 5, M13.
-8. **Nguồn hiệu ứng và âm thanh (24/12/2026):** ✅ thêm 5 chuyển cảnh, 3 kiểu chữ và 3 nền theo cinetic (MIT), đã gắn vào 4 template M8, preview khớp export; nhạc nền M9 lấy từ nguồn CC0/CC BY. Không chép block HyperFrames dùng GSAP (license). Chi tiết: `nguon-hieu-ung.md`.
+8. **Nguồn hiệu ứng và âm thanh (24/12/2026):** ✅ thêm 5 chuyển cảnh, 3 kiểu chữ và 3 nền theo cinetic (MIT), đã gắn vào 4 template M8, preview khớp export; ✅ nhạc nền và hiệu ứng âm thanh M9 tự tạo bằng mã. Không chép block HyperFrames dùng GSAP (license). Chi tiết: `nguon-hieu-ung.md`.

@@ -137,6 +137,27 @@ describe.runIf(hasDatabase)("footage motion actions", () => {
     expect(saved.presentationVersion).toBe(1)
   })
 
+  it("refuses a file from another workspace", async () => {
+    const result = await actions.updateFootagePresentation({
+      footageId,
+      presentation: {
+        ...defaultPresentation,
+        music: {
+          source: {
+            kind: "upload",
+            key: "workspaces/someone-else/brand-kits/k/footage/f/music/a.mp3",
+            name: "a.mp3",
+            durationMs: 60_000,
+          },
+          volume: 0.5,
+          duck: true,
+        },
+      },
+      baseVersion: 0,
+    })
+    expect(result).toMatchObject({ ok: false, error: { code: "VALIDATION" } })
+  })
+
   it("refuses a save from a stale copy instead of overwriting newer work", async () => {
     const mine = {
       ...defaultPresentation,

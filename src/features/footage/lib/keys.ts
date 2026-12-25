@@ -63,6 +63,24 @@ export function footagePictureKey(
   )
 }
 
+/** Music uploaded for the clip (V3 M9), in its own folder in the clip's. */
+export function footageMusicKey(
+  workspaceId: string,
+  kitId: string,
+  footageId: string,
+  file: string
+) {
+  return workspaceFileKey(
+    workspaceId,
+    "brand-kits",
+    kitId,
+    "footage",
+    footageId,
+    "music",
+    file
+  )
+}
+
 export function originalFileName(type: FootageType) {
   return `original.${footageTypes[type]}` as const
 }

@@ -12,7 +12,7 @@ import {
   type FootageStageProps,
 } from "@/stage/compositions/FootageStage"
 import type { StageFonts } from "@/stage/components/TextLayer"
-import { voiceTracks } from "@/stage/voice-tracks"
+import { soundtrack } from "@/stage/audio-tracks"
 import {
   StagePlayer,
   type StagePlayerRef,
@@ -68,7 +68,7 @@ export function MotionStage({
   onMoveItem,
   interactive = false,
   bare = false,
-  voiceUrls,
+  audioUrls,
   pictureUrls,
 }: {
   playerRef: React.RefObject<StagePlayerRef | null>
@@ -107,7 +107,7 @@ export function MotionStage({
   /** Full screen: no rounded corners or shadow around the stage. */
   bare?: boolean
   /** Signed links for the voiceover's lines, by storage key. */
-  voiceUrls?: Record<string, string>
+  audioUrls?: Record<string, string>
   /** Signed links for graphics' pictures (recipes), by storage key. */
   pictureUrls?: Record<string, string>
 }) {
@@ -117,7 +117,7 @@ export function MotionStage({
   // The voiceover, as the export mixes it (one clip, starting at 0).
   const audioTracks = useMemo(
     () =>
-      voiceTracks([
+      soundtrack([
         {
           id: "clip",
           videoUrl,
@@ -127,7 +127,7 @@ export function MotionStage({
           shots,
           durationMs,
           transition: defaultClipTransition,
-          voiceUrls,
+          audioUrls,
         },
       ]),
     [
@@ -137,7 +137,7 @@ export function MotionStage({
       presentation,
       shots,
       durationMs,
-      voiceUrls,
+      audioUrls,
     ]
   )
   const inputProps: FootageStageProps = useMemo(

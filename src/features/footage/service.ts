@@ -1,7 +1,14 @@
 import "server-only"
 
 import { db, Prisma } from "@/shared/db"
-import type { Presentation, Shot } from "@/shared/motion"
+import {
+  allVoiceKeys,
+  musicKeys,
+  pictureKeys,
+  type Presentation,
+  type Shot,
+} from "@/shared/motion"
+import { isWorkspaceFileKey } from "@/shared/storage"
 import { AppError } from "@/shared/lib/errors"
 
 import { footageFileKey, footageFolder, originalFileName } from "./lib/keys"
@@ -282,6 +289,16 @@ export async function setFootagePresentation(
   presentation: Presentation,
   baseVersion: number
 ) {
+  // The page signs links for every file a clip names: only this
+  // workspace's own files may be named.
+  const keys = [
+    ...allVoiceKeys(presentation),
+    ...musicKeys(presentation.music),
+    ...pictureKeys(presentation),
+  ]
+  if (keys.some((key) => !isWorkspaceFileKey(key, workspaceId))) {
+    throw new AppError("VALIDATION", "That file isn’t in this workspace.")
+  }
   const { count } = await db.footage.updateMany({
     where: { id: footageId, workspaceId, presentationVersion: baseVersion },
     data: { presentation, presentationVersion: { increment: 1 } },

@@ -61,6 +61,49 @@ describe("applyTemplate", () => {
     expect(plain.presentation.backdropPattern).toBe("none")
   })
 
+  it("brings its music and sound effects, and keeps the owner's own", () => {
+    const { presentation } = applyTemplate(launch, base)
+    expect(presentation.music).toEqual({
+      source: { kind: "library", track: "glow" },
+      volume: 0.5,
+      duck: true,
+    })
+    expect(presentation.sounds).toEqual({ volume: 0.6 })
+
+    // Volumes set by hand stay when the track changes with the template.
+    const quiet = {
+      ...presentation,
+      music: { ...presentation.music!, volume: 0.2, duck: false },
+      sounds: { volume: 0.1 },
+    }
+    const social = applyTemplate(templateById("social-ad")!, {
+      ...base,
+      current: { shots: {}, presentation: quiet },
+    }).presentation
+    expect(social.music).toEqual({
+      source: { kind: "library", track: "drive" },
+      volume: 0.2,
+      duck: false,
+    })
+    expect(social.sounds).toEqual({ volume: 0.1 })
+
+    const own = {
+      source: {
+        kind: "upload" as const,
+        key: "workspaces/w/m.mp3",
+        name: "Our song.mp3",
+        durationMs: 60_000,
+      },
+      volume: 0.7,
+      duck: true,
+    }
+    const kept = applyTemplate(launch, {
+      ...base,
+      current: { shots: {}, presentation: { ...presentation, music: own } },
+    }).presentation
+    expect(kept.music).toEqual(own)
+  })
+
   it("keeps the background when the kit has no colours", () => {
     const { presentation } = applyTemplate(launch, { ...base, brandColors: [] })
     expect(presentation.background).toEqual(defaultPresentation.background)

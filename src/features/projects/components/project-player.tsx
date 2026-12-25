@@ -30,7 +30,7 @@ import {
   StagePlayer,
   type StagePlayerRef,
 } from "@/stage/hyperframes/stage-player"
-import { voiceTracks } from "@/stage/voice-tracks"
+import { soundtrack } from "@/stage/audio-tracks"
 import { useFullscreen, useSpaceToPlay } from "@/shared/hooks/use-player-keys"
 import { cn } from "@/shared/lib/utils"
 import { Button } from "@/shared/ui/button"
@@ -88,7 +88,7 @@ export function ProjectPlayer({
     [input, isPlaying, reduceMotion]
   )
   // Every clip's voiceover on the video's timeline, as the export mixes it.
-  const audioTracks = useMemo(() => voiceTracks(input.clips), [input.clips])
+  const audioTracks = useMemo(() => soundtrack(input.clips), [input.clips])
 
   const seek = useCallback((ms: number) => {
     const frame = Math.round((ms / 1000) * stageFps)

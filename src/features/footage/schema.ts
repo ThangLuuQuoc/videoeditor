@@ -1,6 +1,8 @@
 import { z } from "zod"
 
 import {
+  musicFileTypes,
+  musicRules,
   presentationSchema,
   recipeLimits,
   versionLanguages,
@@ -166,6 +168,28 @@ export const makeRecipePictureSchema = z.object({
   dish: z.string().trim().min(1, "Name the dish first.").max(recipeLimits.dish),
   kind: z.enum(["ingredient", "step"]),
   text: z.string().trim().min(1).max(recipeLimits.step),
+})
+
+/** A track to upload as a clip's background music (V3 M9). */
+export const requestMusicUploadSchema = z.object({
+  footageId: idSchema,
+  contentType: z.enum(musicFileTypes, {
+    error: "Choose an MP3, WAV, M4A, OGG or FLAC file.",
+  }),
+  sizeBytes: z
+    .number()
+    .int()
+    .min(1, "That file is empty.")
+    .max(
+      musicRules.maxBytes,
+      `That track is larger than ${musicRules.maxBytes / 1024 / 1024} MB. Use a smaller one.`
+    ),
+})
+
+export const completeMusicUploadSchema = z.object({
+  footageId: idSchema,
+  uploadId: z.uuid(),
+  name: z.string().trim().min(1).max(120),
 })
 
 /** A recipe's steps read aloud for one clip (V3 M12). */

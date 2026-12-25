@@ -12,7 +12,7 @@ import {
   presentationFor,
   RefreshWhileProcessing,
   pictureUrlsFor,
-  voiceUrlsFor,
+  audioUrlsFor,
 } from "@/features/footage"
 import { getProjectName } from "@/features/projects"
 import { can, requireWorkspaceAccess } from "@/features/workspaces"
@@ -128,7 +128,7 @@ export default async function FootageEditorPage({
           kitSite={siteLabelFor(kit.url)}
           backTo={backTo}
           video={video}
-          voiceUrls={await voiceUrlsFor(presentation)}
+          audioUrls={await audioUrlsFor(presentation)}
           pictureUrls={await pictureUrlsFor(presentation)}
           picturesSetUp={imageEnabled()}
           picturesAreTest={imageIsTest()}

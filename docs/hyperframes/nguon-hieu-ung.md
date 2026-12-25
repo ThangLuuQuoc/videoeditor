@@ -60,7 +60,9 @@ Ngoài mã, nên đọc phần hướng dẫn của cinetic về nhịp cắt, 2
 
 Bộ spike ở `spike-phase0/` có dùng GSAP. Đó chỉ là mã thử nghiệm, không nằm trong app.
 
-## 5. Âm thanh (nhạc nền của M9 còn thiếu)
+## 5. Âm thanh
+
+> **Đã chọn cách khác (25/12/2026):** nhạc và hiệu ứng được tạo bằng mã, cộng với nhạc người dùng tự tải lên, xem mục 11. Các nguồn dưới đây chỉ cần tới nếu muốn thêm nhạc có nhạc cụ thật.
 
 - **Hiệu ứng âm thanh:** bắt đầu bằng gói CC0 của Kenney. Danh mục `sfx-catalogue.json` của cinetic có 52 âm thanh, nhưng chỉ 18 là của Kenney; 34 còn lại là Mixkit, không đóng gói được.
 - **Nhạc nền:** danh mục `music-shortlist.json` của cinetic có 39 bản, chỉ **8 bản CC BY 4.0** (Kevin MacLeod: Brain Dance, Limit 70, Newer Wave, Digital Lemonade, Inspired, Hypnothis, Rising Tide, Presenterator). 31 bản còn lại là Mixkit.
@@ -75,11 +77,11 @@ Mỗi hiệu ứng, bản nhạc hay âm thanh lấy từ ngoài phải có mộ
 
 1. ✅ **Thử nhỏ (25/12/2026):** chuyển 1 chuyển cảnh (`CrossFall`) và 1 kiểu chữ (`InkLine`), render bằng HyperFrames và so với `StagePlayer`. Đạt, xem mục 8.
 2. ✅ **Xong (25/12/2026):** chuyển cảnh và kiểu chữ trong bảng mục 3 (xem mục 9), 3 nền và việc gắn vào các template M8 (xem mục 10).
-3. **Nhạc nền và hiệu ứng âm thanh** cho M9, từ nguồn CC0 và CC BY ở mục 5, kèm giảm âm lượng khi có giọng đọc.
+3. ✅ **Xong (25/12/2026):** nhạc nền và hiệu ứng âm thanh cho M9, tạo bằng mã, tự nhỏ lại khi có giọng đọc (xem mục 11).
 4. **Biểu đồ** cho template data (M12 bước 3), tham khảo thiết kế từ HyperFrames registry.
 5. **GL Transitions và shader WebGPU:** chỉ xét khi export chạy trên máy có GPU ổn định.
 
-**Cần chủ dự án quyết định:** có làm bước 3 không, và có muốn hỏi Webflow về GSAP không (nếu không thì coi như không dùng GSAP).
+**Cần chủ dự án quyết định:** có muốn hỏi Webflow về GSAP không (nếu không thì coi như không dùng GSAP).
 
 > Phần license là cách đọc điều khoản của người viết, không phải tư vấn pháp lý.
 
@@ -165,3 +167,43 @@ Clip đã áp template từ trước giữ nguyên như cũ; chỉ lần áp m�
 **Tốc độ export:** nền làm chậm thêm khoảng 7–8% (đo một lần: Feature demo 55,9 → 60,2 s, Launch 151,6 → 162,7 s, bốn bản chạy cùng lúc). Launch chậm hơn hẳn Feature demo ngay cả khi không có nền; nhiều khả năng do ống kính "cinematic", chưa đo riêng.
 
 **Chưa kiểm tra:** thao tác trong editor thật (cần `.env` và database), và tốc độ phát preview trên máy yếu.
+
+## 11. Bước 3: nhạc nền, hiệu ứng âm thanh và lemo-opuscar (25/12/2026)
+
+### Đã làm
+
+- **4 bản nhạc** dài 32–53 giây, phát lặp: Glow (ấm, dâng dần), Drive (nhanh), Breeze (nhẹ, vui), Focus (tĩnh, không trống). **7 hiệu ứng:** whoosh, swoosh, glitch, click, key, pop, chime.
+- Tất cả do `npm run sounds` tạo ra từ `scripts/sounds/`, không dùng bản thu của ai, nên video **không cần ghi công**. Muốn thay bằng nhạc thật: đặt file cùng tên vào `public/audio/music/` rồi sửa độ dài trong `src/shared/motion/sound.ts`.
+- **Tab Sound** trong editor: chọn nhạc, tải nhạc riêng (20 MB, 10 phút), âm lượng, nhỏ lại khi có giọng đọc, bật hiệu ứng.
+- **Hiệu ứng tự bám hình:** chuyển cảnh mạnh có tiếng gió, click và phím có tiếng riêng, thẻ thông tin có "pop", end card có chuông. Chuyển cảnh mềm (Cross fall, Blur, Iris) không có tiếng.
+- **Template:** Launch dùng Glow, Feature demo dùng Breeze, Social ad dùng Drive, Walkthrough dùng Focus. Nhạc người dùng tải lên và âm lượng đã chỉnh được giữ nguyên.
+- **Nhiều clip:** các clip liền nhau cùng bản nhạc thì nhạc chạy liền qua chỗ nối.
+
+### Đo được
+
+| | Kết quả |
+| :--- | :--- |
+| Export: lệch giữa tiếng và mốc đặt | 0 ms (2 video, 9 tiếng) |
+| Export có giọng đọc: độ lớn, đỉnh | −14,8 LUFS, −1,5 dBFS (đích −14 LUFS) |
+| Preview (Chrome không giao diện): lệch trung vị, lớn nhất | 27–77 ms, 104 ms |
+| Editor thật với dữ liệu giả | chọn nhạc, áp template, hoàn tác và phát đều đúng |
+
+### Lemo-Opuscar dùng được gì
+
+[lemo-opuscar](https://github.com/lemomo-ai/lemo-opuscar) (commit `439b98a`) là skill cho Claude Code để tự viết phim ngắn bằng mã, theo 99 phong cách. **License chia theo loại file:** mã trong `core/` là MIT; mọi file Markdown (`DIRECTOR.md`, `TECHNIQUE.md`, `STYLE.md`) là **CC BY-NC**, và license ghi rõ đưa vào sản phẩm thương mại thì phải mua bản quyền.
+
+| Phần | Dùng được không | Ghi chú |
+| :--- | :--- | :--- |
+| `core/audio/sfx.py` | ✅ đã dùng | Công thức của 5 hiệu ứng, viết lại bằng TypeScript |
+| `core/render/mux.sh` | ✅ đã học cách làm | Đưa video về −14 LUFS và chặn đỉnh dưới −1 dB |
+| `core/audio/sampler.py` + thư viện nhạc cụ | Để sau | 97 nhạc cụ thu thật, có cả đàn tranh, CC0 hoặc CC BY. Dùng để làm lại 4 bản nhạc cho hay hơn; phải tải 70–400 MB mỗi bộ, và bản CC BY phải ghi công |
+| `core/render/readcheck.mjs` | Nên làm tiếp | Kiểm tra chữ có đứng đủ lâu để đọc không; hợp với AI director và template |
+| `core/tts` (Kokoro) | Chưa | Chạy máy mình, miễn phí, nhưng theo tài liệu của họ chỉ có hướng dẫn tiếng Anh và tiếng Trung |
+| 99 `STYLE.md`, `DIRECTOR.md`, `TECHNIQUE.md` | ❌ trong sản phẩm | Không chép vào prompt của AI director nếu chưa mua bản quyền |
+| Cả skill, chạy trong Claude Code | ✅ ngoài sản phẩm | License cho làm phim của mình, kể cả phim thương mại, ví dụ video giới thiệu ReelPilot |
+
+### Chưa kiểm tra
+
+- **Chưa ai nghe thử.** Nhạc và hiệu ứng mới được kiểm tra bằng số đo (độ lớn, dải tần, chỗ nối vòng lặp), không phải bằng tai.
+- Tải nhạc lên qua storage thật và lưu vào database (cần `.env`); phần chuẩn hóa âm lượng đã có test riêng.
+- Nhạc người dùng tải lên nằm trong từng clip, nên một video nhiều clip phải tải lên từng clip và nhạc sẽ đổi ở chỗ nối.

@@ -19,6 +19,7 @@ import {
   SquareIcon,
   LanguagesIcon,
   MicIcon,
+  MusicIcon,
   TypeIcon,
   Undo2Icon,
   VideoIcon,
@@ -125,6 +126,7 @@ import {
   type VoicedStep,
 } from "../lib/recipe-template"
 import { parseStoredShot } from "../lib/motion"
+import { sendMusic } from "../lib/send-music"
 import { stageFontsFor } from "../lib/stage-fonts"
 import { parseStoredRecording } from "../lib/recording"
 import type { FootageDetail } from "../queries"
@@ -171,6 +173,7 @@ import { pictureTargetId } from "./recipe-pictures"
 import { applyStory, storyFailure } from "../lib/story-template"
 import { isPhotoType } from "../schema"
 import { TemplatesPanel } from "./templates-panel"
+import { SoundPanel } from "./sound-panel"
 import { VoicePanel } from "./voice-panel"
 import { MotionStage, stageAspects, type StageAspect } from "./motion-stage"
 import { stageFps } from "@/stage/compositions/FootageStage"
@@ -198,6 +201,7 @@ type Tool =
   | "cuts"
   | "text"
   | "voice"
+  | "sound"
   | "languages"
   | "graphics"
   | "lens"
@@ -216,6 +220,7 @@ const tools: { id: Tool; label: string; icon: React.ComponentType }[] = [
   { id: "cuts", label: "Cuts", icon: ScissorsIcon },
   { id: "text", label: "Text", icon: TypeIcon },
   { id: "voice", label: "Voice", icon: MicIcon },
+  { id: "sound", label: "Sound", icon: MusicIcon },
   { id: "languages", label: "Languages", icon: LanguagesIcon },
   { id: "graphics", label: "Graphics", icon: ShapesIcon },
   { id: "lens", label: "Lens", icon: ApertureIcon },
@@ -326,7 +331,7 @@ export function FootageEditor({
   kitSite,
   backTo = null,
   video = null,
-  voiceUrls: initialVoiceUrls = {},
+  audioUrls: initialAudioUrls = {},
   voiceSetUp = false,
   voiceIsTest = false,
   pictureUrls: initialPictureUrls = {},
@@ -361,7 +366,7 @@ export function FootageEditor({
     addClipHref: string
   } | null
   /** Signed links for the voiceover's lines, by storage key. */
-  voiceUrls?: Record<string, string>
+  audioUrls?: Record<string, string>
   /** Whether the server has a voice provider (VOICE_PROVIDER). */
   voiceSetUp?: boolean
   /** The development tone stands in for a voice. */
@@ -385,7 +390,8 @@ export function FootageEditor({
   const [isPlaying, setPlaying] = useState(false)
   const [isAdding, startAdd] = useTransition()
   const [isDirecting, startDirect] = useTransition()
-  const [voiceUrls, setVoiceUrls] = useState(initialVoiceUrls)
+  const [audioUrls, setAudioUrls] = useState(initialAudioUrls)
+  const [isUploadingMusic, setUploadingMusic] = useState(false)
   const [pictureUrls, setPictureUrls] = useState(initialPictureUrls)
   // The picture being made or uploaded ("all" while making the missing).
   const [pictureBusy, setPictureBusy] = useState<string | null>(null)
@@ -1253,7 +1259,7 @@ export function FootageEditor({
       toast.add({ type: "error", title: result.error.message })
       return
     }
-    setVoiceUrls((current) => ({ ...current, ...result.data.urls }))
+    setAudioUrls((current) => ({ ...current, ...result.data.urls }))
     const before = history.present.presentation.voice
     // One undo step: the old voiceover (or none) comes back.
     change(
@@ -1346,7 +1352,7 @@ export function FootageEditor({
         steps: recipe.steps.map((step) => step.text),
       })
       if (!result.ok) return result.error.message
-      setVoiceUrls((urls) => ({ ...urls, ...result.data.urls }))
+      setAudioUrls((urls) => ({ ...urls, ...result.data.urls }))
       voiced = result.data.steps
     }
     const result = applyRecipe(recipe, {
@@ -1401,7 +1407,7 @@ export function FootageEditor({
       toast.add({ type: "error", title: result.error.message })
       return
     }
-    setVoiceUrls((urls) => ({ ...urls, ...result.data.urls }))
+    setAudioUrls((urls) => ({ ...urls, ...result.data.urls }))
     const now = latestHistory.current.present
     change(
       {
@@ -1438,6 +1444,30 @@ export function FootageEditor({
         },
       },
       `language:${language}:remove`
+    )
+  }
+
+  /** Sends a track to storage, then puts it under the clip: one undo step. */
+  async function uploadMusic(file: File) {
+    setUploadingMusic(true)
+    const result = await sendMusic(clip.id, file)
+    setUploadingMusic(false)
+    if (!result.ok) {
+      toast.add({ type: "error", title: result.error.message })
+      return
+    }
+    const { source, url } = result.data
+    setAudioUrls((urls) => ({ ...urls, [source.key]: url }))
+    const now = latestHistory.current.present
+    change(
+      {
+        shots: now.shots,
+        presentation: {
+          ...now.presentation,
+          music: { volume: 0.5, duck: true, ...now.presentation.music, source },
+        },
+      },
+      `music-upload:${source.key}`
     )
   }
 
@@ -1846,6 +1876,27 @@ export function FootageEditor({
                   }
                 />
               </TabsContent>
+              <TabsContent value="sound">
+                <SoundPanel
+                  music={presentation.music}
+                  sounds={presentation.sounds}
+                  hasVoice={(presentation.voice?.lines.length ?? 0) > 0}
+                  isUploading={isUploadingMusic}
+                  onMusic={(music, control) =>
+                    changePresentation(
+                      { ...presentation, music },
+                      `music-${control}`
+                    )
+                  }
+                  onSounds={(sounds, control) =>
+                    changePresentation(
+                      { ...presentation, sounds },
+                      `sounds-${control}`
+                    )
+                  }
+                  onUpload={(file) => void uploadMusic(file)}
+                />
+              </TabsContent>
               <TabsContent value="text">
                 <TextPanel
                   items={presentation.texts}
@@ -2082,7 +2133,7 @@ export function FootageEditor({
               playerRef={playerRef}
               videoUrl={links.videoUrl}
               posterUrl={links.posterUrl}
-              voiceUrls={voiceUrls}
+              audioUrls={audioUrls}
               pictureUrls={pictureUrls}
               presentation={
                 previewLanguage

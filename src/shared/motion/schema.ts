@@ -6,6 +6,7 @@ import { graphicItemSchema, graphicLimits } from "./graphics"
 import { kenBurnsModes } from "./ken-burns"
 import { lensSchema } from "./lens"
 import { recipeSchema } from "./recipe"
+import { musicSchema, soundsSchema } from "./sound"
 import { storySchema } from "./story"
 import { languageVersionSchema } from "./versions"
 import { textItemSchema, textLimits, textStyleSchema } from "./text"
@@ -101,6 +102,10 @@ export const presentationSchema = z.object({
   graphics: z.array(graphicItemSchema).max(graphicLimits.items).default([]),
   /** Voiceover and captions; null = none. */
   voice: voiceSchema.nullable().default(null),
+  /** Background music; null = none. */
+  music: musicSchema.nullable().default(null),
+  /** Sound effects on transitions and graphics; null = none. */
+  sounds: soundsSchema.nullable().default(null),
   /** The template last applied (features/footage/lib/templates.ts), if any. */
   template: z.string().max(40).nullable().default(null),
   /** The recipe the recipe template was built from (M12); null = none. */

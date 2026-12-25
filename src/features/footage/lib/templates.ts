@@ -1,9 +1,12 @@
 import {
+  defaultSounds,
+  libraryMusic,
   outputDuration,
   toSource,
   transitionDefaults,
   type BackdropPattern,
   type GraphicItem,
+  type MusicTrackId,
   type Presentation,
   type Shot,
   type TextAnimation,
@@ -18,7 +21,8 @@ import { motionPrompts } from "./motion-prompts"
 
 /**
  * Templates (build plan §7.16): a finished style in one click — a camera
- * look, text animation, lens, transitions, a background pattern, what
+ * look, text animation, lens, transitions, a background pattern, music
+ * with sound effects, what
  * happens to still parts, an intro slide and an end card — built only from
  * the presets the editor already has. "AI first cut" runs the AI director with the template's
  * instruction first, then applies the template on top.
@@ -44,6 +48,8 @@ export type Template = {
   lens: string
   /** Between the clip's parts, and between a video's clips. */
   transition: Transition["kind"]
+  /** Background music; sound effects come on with it. */
+  music: MusicTrackId
   stillParts: "keep" | "speed" | "cut"
   introSlide: boolean
   /** The AI director's instruction for "AI first cut". */
@@ -64,6 +70,7 @@ export const templates: Template[] = [
     pattern: "orbits",
     lens: "cinematic",
     transition: "fall",
+    music: "glow",
     stillParts: "speed",
     introSlide: true,
     instruction: prompt("Product launch"),
@@ -78,6 +85,7 @@ export const templates: Template[] = [
     pattern: "grid",
     lens: "sharp",
     transition: "push",
+    music: "breeze",
     stillParts: "cut",
     introSlide: false,
     instruction: prompt("Feature tour"),
@@ -92,6 +100,7 @@ export const templates: Template[] = [
     pattern: "none",
     lens: "shallow",
     transition: "speed",
+    music: "drive",
     stillParts: "cut",
     introSlide: false,
     instruction: prompt("High energy"),
@@ -106,6 +115,7 @@ export const templates: Template[] = [
     pattern: "none",
     lens: "sharp",
     transition: "blur",
+    music: "focus",
     stillParts: "speed",
     introSlide: false,
     instruction: prompt("Minimal & clean"),
@@ -177,6 +187,16 @@ export function applyTemplate(
     edit,
     textStyle: { animation: template.textAnimation },
     backdropPattern: template.pattern,
+    // The owner's own track stays; so do the volumes they set.
+    music:
+      presentation.music?.source.kind === "upload"
+        ? presentation.music
+        : {
+            ...libraryMusic(template.music),
+            ...presentation.music,
+            source: { kind: "library" as const, track: template.music },
+          },
+    sounds: presentation.sounds ?? defaultSounds,
     ...(lens ? { lens: lens.lens } : {}),
     ...(from
       ? {

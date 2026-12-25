@@ -20,7 +20,7 @@ import {
   type CSSProperties,
 } from "react"
 
-import type { AudioTrack } from "../voice-tracks"
+import type { AudioTrack } from "../audio-tracks"
 
 import { fitScale, framesAfter } from "./player-clock"
 import { StageProviders, type VideoConfig } from "./runtime"
@@ -64,7 +64,7 @@ type StagePlayerProps<P extends object> = {
   initialFrame?: number
   /** −10…10, never 0; negative plays backwards. */
   playbackRate?: number
-  /** Sounds on the timeline (voice-tracks.ts), played in sync. */
+  /** Sounds on the timeline (audio-tracks.ts), played in sync. */
   audioTracks?: AudioTrack[]
   style?: CSSProperties
 }

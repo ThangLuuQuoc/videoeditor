@@ -5,7 +5,7 @@ import {
   parseStoredShot,
   presentationFor,
   pictureUrlsFor,
-  voiceUrlsFor,
+  audioUrlsFor,
 } from "@/features/footage"
 import { db } from "@/shared/db"
 import {
@@ -173,7 +173,7 @@ export async function getProject(workspaceId: string, projectId: string) {
         shots,
         videoUrl,
         posterUrl,
-        voiceUrls: await voiceUrlsFor(presentation, hour),
+        audioUrls: await audioUrlsFor(presentation, hour),
         pictureUrls: await pictureUrlsFor(presentation, hour),
       }
     })

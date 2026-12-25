@@ -1,7 +1,12 @@
 import "server-only"
 
 import { db } from "@/shared/db"
-import { allVoiceKeys, pictureKeys, type Presentation } from "@/shared/motion"
+import {
+  allVoiceKeys,
+  musicKeys,
+  pictureKeys,
+  type Presentation,
+} from "@/shared/motion"
 import { signedFileUrl } from "@/shared/storage"
 
 /** A kit's clips (or, without a kit, the workspace's), newest first. */
@@ -86,12 +91,12 @@ export async function pictureUrlsFor(
   return Object.fromEntries(keys.map((key, index) => [key, urls[index]!]))
 }
 
-/** Signed links for a clip's voiceover lines, by storage key. */
-export async function voiceUrlsFor(
+/** Signed links for a clip's voiceover lines and music, by storage key. */
+export async function audioUrlsFor(
   presentation: Presentation,
   seconds = 3600
 ): Promise<Record<string, string>> {
-  const keys = allVoiceKeys(presentation)
+  const keys = [...allVoiceKeys(presentation), ...musicKeys(presentation.music)]
   const urls = await Promise.all(keys.map((key) => signedFileUrl(key, seconds)))
   return Object.fromEntries(keys.map((key, index) => [key, urls[index]!]))
 }

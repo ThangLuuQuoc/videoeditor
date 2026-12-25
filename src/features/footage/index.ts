@@ -15,7 +15,7 @@ export {
   countFootage,
   getFootage,
   pictureUrlsFor,
-  voiceUrlsFor,
+  audioUrlsFor,
   listFootage,
   withPosterUrls,
   type FootageDetail,

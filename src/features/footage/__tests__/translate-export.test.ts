@@ -140,7 +140,7 @@ describe.runIf(hasStorage)("a clip's English version, exported", () => {
       stage.presentation.graphics.find((g) => g.id === "tpl-step-2")!.text
     ).toBe("[EN] Phi tỏi với bơ")
     for (const line of stage.presentation.voice!.lines) {
-      expect(stage.voiceUrls![line.audioKey]).toMatch(/^https?:\/\//)
+      expect(stage.audioUrls![line.audioKey]).toMatch(/^https?:\/\//)
     }
 
     // Both exports, original and English, are kept side by side.

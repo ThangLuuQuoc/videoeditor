@@ -21,6 +21,7 @@
     "db:migrate": "sh -c 'prisma migrate dev \"$@\" && prisma generate' --",
     "db:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
+    "sounds": "node --import tsx scripts/make-sounds.ts",
     "storage:cors": "tsx --env-file-if-exists=.env scripts/storage-cors.ts"
   },
   "dependencies": {

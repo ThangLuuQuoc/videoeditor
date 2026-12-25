@@ -8,6 +8,7 @@ import type { RenderProps } from "@/stage/RenderVideo"
 import { db } from "@/shared/db"
 import {
   defaultClipTransition,
+  musicKeys,
   parseStoredShot,
   presentationFor,
   transitionSchema,
@@ -185,8 +186,11 @@ export async function loadRenderInput(
       }
       // The clip in the export's language: its words and voiceover.
       const presentation = withVersion(original, language)
-      const keys = voiceKeys(presentation.voice)
-      const voiceLinks = await Promise.all(keys.map((key) => sign(key)))
+      const keys = [
+        ...voiceKeys(presentation.voice),
+        ...musicKeys(presentation.music),
+      ]
+      const audioLinks = await Promise.all(keys.map((key) => sign(key)))
       const pictures = pictureKeys(presentation)
       const pictureLinks = await Promise.all(pictures.map((key) => sign(key)))
       return {
@@ -196,9 +200,9 @@ export async function loadRenderInput(
         videoWidth: clip.width ?? 1920,
         videoHeight: clip.height ?? 1080,
         presentation,
-        voiceUrls: Object.fromEntries(
+        audioUrls: Object.fromEntries(
           keys.flatMap((key, index) => {
-            const url = voiceLinks[index]
+            const url = audioLinks[index]
             return url ? [[key, url]] : []
           })
         ),

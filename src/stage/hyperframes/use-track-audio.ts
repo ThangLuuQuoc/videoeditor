@@ -2,14 +2,14 @@
 
 import { useCallback, useEffect, useRef } from "react"
 
-import type { AudioTrack } from "../voice-tracks"
+import { gainAt, type AudioTrack } from "../audio-tracks"
 
 /** How far an element may drift from the clock before it's re-seeked (s). */
 const maxDrift = 0.25
 
 /**
- * The preview's sound: one <audio> per track (a voiced line), started,
- * stopped and re-seeked from the player's clock. Sound plays only forward
+ * The preview's sound: one <audio> per track (a voiced line, music, an
+ * effect), started, stopped, re-seeked and levelled from the player's clock. Sound plays only forward
  * at 1× (shuttling and frame steps are silent, as in editors). Returns the
  * function the player calls on every frame and on play/pause/seek.
  */
@@ -39,7 +39,7 @@ export function useTrackAudio(tracks: AudioTrack[] | undefined) {
         element.dataset.src = track.src
         map.set(track.id, element)
       }
-      element.volume = track.volume
+      element.loop = track.loopMs !== undefined
     }
   }, [tracks])
 
@@ -54,18 +54,22 @@ export function useTrackAudio(tracks: AudioTrack[] | undefined) {
     for (const track of current.current) {
       const element = elements.current.get(track.id)
       if (!element) continue
-      const into = (timeMs - track.startMs) / 1000
-      const inside = into >= 0 && into < track.durationMs / 1000
+      const sinceMs = timeMs - track.startMs
+      const inside = sinceMs >= 0 && sinceMs < track.durationMs
       if (!audible || !inside) {
         if (!element.paused) element.pause()
         continue
       }
+      const loop = (track.loopMs ?? Infinity) / 1000
+      const into = (sinceMs / 1000) % loop
+      element.volume = track.volume * gainAt(track.gain, timeMs)
+      const apart = Math.abs(element.currentTime - into)
       if (element.paused) {
         element.currentTime = into
         void element.play().catch(() => {
           // Autoplay rules or a quick pause: the next frame tries again.
         })
-      } else if (Math.abs(element.currentTime - into) > maxDrift) {
+      } else if (Math.min(apart, loop - apart) > maxDrift) {
         element.currentTime = into
       }
     }

@@ -1,5 +1,7 @@
 "use server"
 
+import { randomUUID } from "node:crypto"
+
 import { revalidatePath } from "next/cache"
 import { unstable_rethrow } from "next/navigation"
 import { z } from "zod"
@@ -12,6 +14,7 @@ import {
   outputDuration,
   presentationFor,
   splitScript,
+  type MusicSource,
   type VoiceLine,
 } from "@/shared/motion"
 import { enqueue } from "@/shared/jobs"
@@ -33,6 +36,7 @@ import {
   storeRecipePicture,
   type StoredPicture,
 } from "./lib/recipe-pictures"
+import { musicUploadKey, storeMusic } from "./lib/music"
 import { suggestGraphic, type GraphicSuggestion } from "./lib/suggest-graphic"
 import { writeVoiceScript as writeScript } from "./lib/voice-script"
 import type { LanguageVersion } from "@/shared/motion"
@@ -43,6 +47,7 @@ import { voiceLines, voiceSteps } from "./lib/voiceover"
 import { clipMediaUrls, getFootage } from "./queries"
 import {
   addMarkerSchema,
+  completeMusicUploadSchema,
   completeUploadSchema,
   directEditSchema,
   footageIdSchema,
@@ -51,6 +56,7 @@ import {
   translateClipSchema,
   voiceRecipeStepsSchema,
   moveMarkerSchema,
+  requestMusicUploadSchema,
   requestUploadSchema,
   suggestGraphicSchema,
   updateMarkerSchema,
@@ -576,8 +582,8 @@ const pictureTooBig = `That picture is larger than ${pictureRules.maxBytes / 102
 const pictureWrongType =
   "That file isn’t a PNG, JPEG or WebP image. Choose a photo in one of those formats."
 
-/** The clip a picture is for, in this workspace. */
-async function clipForPicture(workspaceId: string, footageId: unknown) {
+/** The clip a picture or a track is for, in this workspace. */
+async function clipForFile(workspaceId: string, footageId: unknown) {
   const id = z.string().min(1).max(64).safeParse(footageId)
   const clip = id.success ? await getFootage(workspaceId, id.data) : null
   if (!clip) throw new AppError("NOT_FOUND", "That clip doesn’t exist.")
@@ -606,7 +612,7 @@ export async function uploadRecipePicture(
     if (!type) throw new AppError("VALIDATION", pictureWrongType)
 
     const { workspace } = await requireWorkspaceAccess("content:edit")
-    const clip = await clipForPicture(workspace.id, formData.get("footageId"))
+    const clip = await clipForFile(workspace.id, formData.get("footageId"))
     return ok(
       await storeRecipePicture({
         workspaceId: workspace.id,
@@ -637,7 +643,7 @@ export async function makeRecipePicture(
       )
     }
     const { workspace } = await requireWorkspaceAccess("content:edit")
-    const clip = await clipForPicture(workspace.id, parsed.data.footageId)
+    const clip = await clipForFile(workspace.id, parsed.data.footageId)
     // Each picture is a paid call.
     await consumeRateLimit({
       key: `recipe-pictures:${workspace.id}`,
@@ -741,6 +747,71 @@ export async function translateClip(
         presentation,
         language,
       })
+    )
+  } catch (error) {
+    unstable_rethrow(error)
+    return err(toResultError(error))
+  }
+}
+
+/**
+ * Step 1 of uploading a clip's music: signs a browser upload straight to
+ * storage (a track is larger than a server action's body may be).
+ */
+export async function requestMusicUpload(
+  input: unknown
+): Promise<Result<{ uploadId: string; upload: FootageUpload["upload"] }>> {
+  try {
+    const parsed = requestMusicUploadSchema.safeParse(input)
+    if (!parsed.success) throw invalid(parsed.error, "Check the file.")
+
+    const { workspace } = await requireWorkspaceAccess("content:edit")
+    const clip = await clipForFile(workspace.id, parsed.data.footageId)
+    const uploadId = randomUUID()
+    const upload = await signedFileUpload(
+      musicUploadKey(
+        {
+          workspaceId: workspace.id,
+          kitId: clip.brandKitId,
+          footageId: clip.id,
+        },
+        uploadId
+      ),
+      {
+        maxBytes: parsed.data.sizeBytes,
+        contentType: parsed.data.contentType,
+        expiresInSeconds: 15 * 60,
+      }
+    )
+    return ok({ uploadId, upload })
+  } catch (error) {
+    unstable_rethrow(error)
+    return err(toResultError(error))
+  }
+}
+
+/**
+ * Step 2: the browser says the track arrived. Checks it, levels it and
+ * stores it; the editor puts the source on the clip and saves.
+ */
+export async function completeMusicUpload(
+  input: unknown
+): Promise<Result<{ source: MusicSource & { kind: "upload" }; url: string }>> {
+  try {
+    const parsed = completeMusicUploadSchema.safeParse(input)
+    if (!parsed.success) throw invalid(parsed.error, "Check the upload.")
+
+    const { workspace } = await requireWorkspaceAccess("content:edit")
+    const clip = await clipForFile(workspace.id, parsed.data.footageId)
+    return ok(
+      await storeMusic(
+        {
+          workspaceId: workspace.id,
+          kitId: clip.brandKitId,
+          footageId: clip.id,
+        },
+        parsed.data
+      )
     )
   } catch (error) {
     unstable_rethrow(error)
