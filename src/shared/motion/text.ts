@@ -137,6 +137,10 @@ export function parseSwap(text: string) {
   return { before: match[1]!, words, after: match[3]! }
 }
 
+/** A keyword swap's frames: its way in, then how long each word holds. */
+export const swapLeadFrames = 12
+export const swapHoldFrames = 36
+
 /** Plain text, with any {a|b} group shown as its first word. */
 export function plainText(text: string) {
   const swap = parseSwap(text)

@@ -26,6 +26,7 @@ import {
   textRoleLabels,
   textRoles,
   textSizeRange,
+  type ReadingIssue,
   type TextAnimation,
   type TextItem,
   type TextRole,
@@ -46,6 +47,7 @@ import { Textarea } from "@/shared/ui/textarea"
 import { formatTimecode } from "../lib/format"
 import { PanelHeading, SliderField, TextColorField } from "./editor-panels"
 import { draggablePreset, LayerControl } from "./layer-control"
+import { ReadingHint, TooQuickMark } from "./reading-hint"
 
 /** Ready-made text to add at the playhead. */
 export type TextPreset = "headline" | "title" | "label" | "caption"
@@ -162,8 +164,11 @@ export function TextPanel({
   onUpdate,
   onRemove,
   swatches,
+  tooQuick,
 }: {
   items: TextItem[]
+  /** The ones that go by too quickly to read. */
+  tooQuick: ReadingIssue[]
   selectedId: string | null
   videoAnimation: TextAnimation
   playheadMs: number
@@ -329,6 +334,9 @@ export function TextPanel({
                 <span className="min-w-0 flex-1 truncate">
                   {plainText(item.text)}
                 </span>
+                {tooQuick.some((issue) => issue.id === item.id) && (
+                  <TooQuickMark />
+                )}
                 <span className="text-xs text-muted-foreground">
                   {textRoleLabels[item.role]}
                 </span>
@@ -342,6 +350,7 @@ export function TextPanel({
         <TextInspector
           key={selected.id}
           item={selected}
+          issue={tooQuick.find((issue) => issue.id === selected.id)}
           videoAnimation={videoAnimation}
           playheadMs={playheadMs}
           swatches={swatches}
@@ -355,6 +364,7 @@ export function TextPanel({
 
 function TextInspector({
   item,
+  issue,
   videoAnimation,
   playheadMs,
   swatches,
@@ -362,6 +372,7 @@ function TextInspector({
   onRemove,
 }: {
   item: TextItem
+  issue: ReadingIssue | undefined
   videoAnimation: TextAnimation
   playheadMs: number
   swatches: string[]
@@ -571,6 +582,10 @@ function TextInspector({
         step={100}
         format={(ms) => `${(ms / 1000).toFixed(1)} s`}
         onChange={(durationMs) => onUpdate({ durationMs }, "duration")}
+      />
+      <ReadingHint
+        issue={issue}
+        onKeep={(durationMs) => onUpdate({ durationMs }, "reading-time")}
       />
 
       <div className="flex flex-wrap gap-2">

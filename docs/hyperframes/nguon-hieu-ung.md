@@ -197,7 +197,7 @@ Clip đã áp template từ trước giữ nguyên như cũ; chỉ lần áp m�
 | `core/audio/sfx.py` | ✅ đã dùng | Công thức của 5 hiệu ứng, viết lại bằng TypeScript |
 | `core/render/mux.sh` | ✅ đã học cách làm | Đưa video về −14 LUFS và chặn đỉnh dưới −1 dB |
 | `core/audio/sampler.py` + thư viện nhạc cụ | Để sau | 97 nhạc cụ thu thật, có cả đàn tranh, CC0 hoặc CC BY. Dùng để làm lại 4 bản nhạc cho hay hơn; phải tải 70–400 MB mỗi bộ, và bản CC BY phải ghi công |
-| `core/render/readcheck.mjs` | Nên làm tiếp | Kiểm tra chữ có đứng đủ lâu để đọc không; hợp với AI director và template |
+| `core/render/readcheck.mjs` | ✅ đã dùng | Quy tắc tính thời gian đọc, xem mục 12 |
 | `core/tts` (Kokoro) | Chưa | Chạy máy mình, miễn phí, nhưng theo tài liệu của họ chỉ có hướng dẫn tiếng Anh và tiếng Trung |
 | 99 `STYLE.md`, `DIRECTOR.md`, `TECHNIQUE.md` | ❌ trong sản phẩm | Không chép vào prompt của AI director nếu chưa mua bản quyền |
 | Cả skill, chạy trong Claude Code | ✅ ngoài sản phẩm | License cho làm phim của mình, kể cả phim thương mại, ví dụ video giới thiệu ReelPilot |
@@ -207,3 +207,21 @@ Clip đã áp template từ trước giữ nguyên như cũ; chỉ lần áp m�
 - **Chưa ai nghe thử.** Nhạc và hiệu ứng mới được kiểm tra bằng số đo (độ lớn, dải tần, chỗ nối vòng lặp), không phải bằng tai.
 - Tải nhạc lên qua storage thật và lưu vào database (cần `.env`); phần chuẩn hóa âm lượng đã có test riêng.
 - Nhạc người dùng tải lên nằm trong từng clip, nên một video nhiều clip phải tải lên từng clip và nhạc sẽ đổi ở chỗ nối.
+
+## 12. Cảnh báo chữ hiện quá nhanh (25/12/2026)
+
+**Quy tắc:** chữ cần đứng trên màn hình ít nhất **1 giây + số ký tự ÷ 15** (không tính dấu cách; chữ Trung, Nhật, Hàn chia cho 4,5). Tốc độ đọc lấy từ `readcheck.mjs` của Lemo-Opuscar (MIT). Bản gốc cộng 1,5 giây; ta cộng 1 giây, vì với 1,5 giây thì chính các độ dài mặc định của ta cũng bị báo.
+
+**Tính thời gian chữ thật sự nhìn thấy được:** đoạn liền nhau dài nhất, bỏ phần bị slide hoặc end card che và phần sau khi video đã hết. Kiểu Keyword swap phải chờ tới từ cuối, Scramble phải chờ chữ hiện xong. Clip có bản dịch thì lấy ngôn ngữ cần lâu nhất. Bỏ qua chữ được giọng đọc đọc lên và thanh chương.
+
+| Chỗ | Có gì |
+| :--- | :--- |
+| Timeline | Dấu đồng hồ đỏ trên khối chữ; nút "3 too quick to read" mở lần lượt từng chỗ |
+| Tab Text, Graphics | Dấu trong danh sách; dưới "On screen for" ghi đang có mấy giây, cần mấy giây, và nút kéo dài cho đủ |
+| Template | Slide mở đầu và end card dài thêm khi tên dài |
+| AI | Chữ và nhãn AI thêm vào được kéo dài cho đủ đọc, tới món kế tiếp cùng lớp; không đụng vào chữ người dùng tự đặt |
+| Timeline câu chuyện | Mốc thời gian đứng lâu hơn khi nhiều chữ, trong phạm vi chương của nó |
+
+Chỉ cảnh báo, không chặn export. Mã nằm trong `src/shared/motion/reading.ts` và `components/reading-hint.tsx`.
+
+**Giới hạn:** không tính việc nhiều chữ hiện cùng lúc; không báo ở trang ghép nhiều clip; template nấu ăn chưa tự chia thời gian theo độ dài chữ, chỉ báo.

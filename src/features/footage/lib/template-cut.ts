@@ -3,6 +3,7 @@ import "server-only"
 import type { LanguageModel } from "ai"
 
 import {
+  giveReadingTime,
   parseStoredShot,
   presentationFor,
   type Presentation,
@@ -117,7 +118,7 @@ export async function templatedMotion(input: {
     })
   }
 
-  const after = applyTemplate(input.template, {
+  const styled = applyTemplate(input.template, {
     moments,
     current,
     durationMs,
@@ -134,6 +135,13 @@ export async function templatedMotion(input: {
     footageId: clip.id,
     baseVersion: clip.presentationVersion,
     before,
-    after,
+    after: {
+      ...styled,
+      presentation: giveReadingTime(
+        styled.presentation,
+        durationMs,
+        before.presentation
+      ),
+    },
   }
 }

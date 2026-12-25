@@ -37,7 +37,7 @@ Code in this repository that is adapted from other projects.
 
 - **Source:** https://github.com/lemomo-ai/lemo-opuscar, commit `439b98a`
 - **Licence:** the code (`core/`) is MIT, as its `LICENSE` says in rule 4 (checked 2026-12-25). Its Markdown files (guides, styles) are CC BY-NC 4.0: nothing is copied from them.
-- **Used for:** the recipes of five sound effects (`scripts/sounds/effects.ts`, made into `public/audio/effects`): whoosh, swoosh, click, pop and chime, after `whoosh`, `click`, `pop` and `ding` in `core/audio/sfx.py`
+- **Used for:** the recipes of five sound effects (`scripts/sounds/effects.ts`, made into `public/audio/effects`): whoosh, swoosh, click, pop and chime, after `whoosh`, `click`, `pop` and `ding` in `core/audio/sfx.py`; and the reading-time rule (`src/shared/motion/reading.ts`), after `core/render/readcheck.mjs`
 
 > MIT License
 >

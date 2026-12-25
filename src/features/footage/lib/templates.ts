@@ -1,7 +1,9 @@
 import {
   defaultSounds,
   libraryMusic,
+  graphicInfo,
   outputDuration,
+  readingMs,
   toSource,
   transitionDefaults,
   type BackdropPattern,
@@ -217,6 +219,10 @@ export function applyTemplate(
       newGraphic("slide", {
         id: `${templatePrefix}intro`,
         atMs: 0,
+        durationMs: Math.max(
+          graphicInfo.slide.durationMs,
+          readingMs(input.copy.title)
+        ),
         text: input.copy.title,
         secondary: "",
         track: 2,
@@ -225,15 +231,24 @@ export function applyTemplate(
   }
   const hasEndCard = graphics.some((graphic) => graphic.kind === "end-card")
   if ((input.endCard ?? true) && !hasEndCard) {
-    // The last 3 seconds of the ad, placed in footage time.
+    // The last 3 seconds of the ad (longer for more words), placed in
+    // footage time.
     const adEnd = outputDuration(presentation.edit, durationMs)
+    const endCardMs = Math.max(
+      graphicInfo["end-card"].durationMs,
+      readingMs(input.copy.title, input.copy.cta)
+    )
     graphics.push(
       newGraphic("end-card", {
         id: `${templatePrefix}end`,
         atMs: Math.round(
-          toSource(presentation.edit, durationMs, Math.max(0, adEnd - 3000))
+          toSource(
+            presentation.edit,
+            durationMs,
+            Math.max(0, adEnd - endCardMs)
+          )
         ),
-        durationMs: 3000,
+        durationMs: endCardMs,
         text: input.copy.title,
         secondary: input.copy.cta,
         track: 2,

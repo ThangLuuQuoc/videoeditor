@@ -1,6 +1,7 @@
 import {
   graphicLimits,
   outputDuration,
+  readingMs,
   toSource,
   type GraphicItem,
   type KenBurns,
@@ -29,7 +30,10 @@ export const storyTiming = {
   endMs: 3000,
   /** The shortest a chapter may be. */
   chapterMinMs: 1500,
-  /** How long a chapter's milestone stays up (less on a short chapter). */
+  /**
+   * How long a chapter's milestone stays up: more for more words, less on
+   * a short chapter.
+   */
   milestoneMs: 3500,
   /** A graphic's shortest and longest length (graphicItemSchema). */
   itemMinMs: 400,
@@ -209,15 +213,17 @@ export function buildStoryClip(
       const n = slot.index + 1
       // Its milestone as the chapter begins (not again where it runs on).
       if (slot.share.from === 0) {
+        const secondary = chapter.line
+          ? `${chapter.title}\n${chapter.line}`
+          : chapter.title
+        const upMs = Math.max(t.milestoneMs, readingMs(chapter.date, secondary))
         added.push(
           newGraphic("milestone", {
             id: `${prefix}chapter-${n}`,
             atMs: at(slot.startMs),
-            durationMs: length(Math.min(t.milestoneMs, slotMs)),
+            durationMs: length(Math.min(upMs, slotMs)),
             text: chapter.date,
-            secondary: chapter.line
-              ? `${chapter.title}\n${chapter.line}`
-              : chapter.title,
+            secondary,
             track: 1,
           })
         )

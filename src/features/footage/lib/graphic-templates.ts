@@ -3,6 +3,7 @@ import {
   defaultFocus,
   graphicInfo,
   isLayoutGraphic,
+  readingMs,
   type GraphicBox,
   type GraphicItem,
   type GraphicKind,
@@ -159,27 +160,37 @@ export function buildTemplate(
 ): GraphicItem[] {
   const { atMs, box } = input
   const label = input.label?.trim() || labelFor(input.insight)
+  // A long label stays up longer, and so does what it points at.
+  const extra = (labelMs: number) => Math.max(0, readingMs(label) - labelMs)
   switch (template) {
     case "spotlight-callout":
       return [
-        newGraphic("spotlight", { atMs, box }),
+        newGraphic("spotlight", {
+          atMs,
+          box,
+          durationMs: graphicInfo.spotlight.durationMs + extra(2100),
+        }),
         newGraphic("callout", {
           atMs: atMs + 250,
           box,
           text: label,
-          durationMs: 2100,
+          durationMs: 2100 + extra(2100),
         }),
       ]
     case "magnify":
       return [newGraphic("magnifier", { atMs, box })]
     case "circle-callout":
       return [
-        newGraphic("circle", { atMs, box }),
+        newGraphic("circle", {
+          atMs,
+          box,
+          durationMs: graphicInfo.circle.durationMs + extra(1900),
+        }),
         newGraphic("callout", {
           atMs: atMs + 350,
           box,
           text: label,
-          durationMs: 1900,
+          durationMs: 1900 + extra(1900),
         }),
       ]
     case "click-callout":
@@ -189,16 +200,21 @@ export function buildTemplate(
           atMs: atMs + 300,
           box,
           text: label,
-          durationMs: 2100,
+          durationMs: 2100 + extra(2100),
         }),
       ]
     case "stat": {
       const number = input.insight?.onScreenText.find(hasNumber) ?? "3×"
+      const secondary = input.label?.trim() || (input.insight?.headline ?? "")
       return [
         newGraphic("stat", {
           atMs,
+          durationMs: Math.max(
+            graphicInfo.stat.durationMs,
+            readingMs(number, secondary)
+          ),
           text: number,
-          secondary: input.label?.trim() || (input.insight?.headline ?? ""),
+          secondary,
         }),
       ]
     }

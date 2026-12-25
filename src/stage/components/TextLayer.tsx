@@ -19,6 +19,8 @@ import {
   readableOn,
   scrambleAt,
   scrambleFrames,
+  swapHoldFrames,
+  swapLeadFrames,
   sweepFocus,
   sweepFrames,
   toOutputNearest,
@@ -767,10 +769,9 @@ function KeywordSwap({
   }, [key])
 
   // Each word holds for an equal share of the time on screen.
-  const hold = 36
-  const index = Math.floor(Math.max(0, frame - 12) / hold)
+  const index = Math.floor(Math.max(0, frame - swapLeadFrames) / swapHoldFrames)
   const current = Math.min(words.length - 1, index)
-  const swapT = easeOutCubic(((frame - 12) % hold) / 12)
+  const swapT = easeOutCubic(((frame - swapLeadFrames) % swapHoldFrames) / 12)
   const first = easeOutCubic(frame / 12)
   const swapping = index > 0 && index < words.length && swapT < 1
   const width = widths

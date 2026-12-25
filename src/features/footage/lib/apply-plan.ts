@@ -1,5 +1,7 @@
 import {
+  graphicInfo,
   outputDuration,
+  readingMs,
   toSource,
   updateRange,
   type ClipEdit,
@@ -159,15 +161,20 @@ export function applyPlan(
       })
     })
     if (plan.endCard) {
-      // The last 3 seconds of the ad, placed in footage time.
+      // The last 3 seconds of the ad (longer for more words), placed in
+      // footage time.
       const adEnd = outputDuration(presentation.edit, durationMs)
+      const endCardMs = Math.max(
+        graphicInfo["end-card"].durationMs,
+        readingMs(plan.endCard.headline, plan.endCard.cta)
+      )
       const atMs = Math.round(
-        toSource(presentation.edit, durationMs, Math.max(0, adEnd - 3000))
+        toSource(presentation.edit, durationMs, Math.max(0, adEnd - endCardMs))
       )
       graphics.push(
         newGraphic("end-card", {
           atMs,
-          durationMs: 3000,
+          durationMs: endCardMs,
           text: plan.endCard.headline,
           secondary: plan.endCard.cta,
           track: 2,

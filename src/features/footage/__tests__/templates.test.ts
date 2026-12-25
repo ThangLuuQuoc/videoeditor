@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest"
 
-import { defaultPresentation, outputDuration } from "@/shared/motion"
+import {
+  defaultPresentation,
+  giveReadingTime,
+  outputDuration,
+  readingIssues,
+  textItemSchema,
+} from "@/shared/motion"
 
 import { newGraphic } from "../lib/graphic-templates"
 import {
@@ -37,6 +43,19 @@ describe("templates", () => {
 })
 
 describe("applyTemplate", () => {
+  it("gives a long title time to be read on its slide and end card", () => {
+    const copy = {
+      title: "Hoá đơn điện tử cho doanh nghiệp nhỏ và người làm tự do",
+      cta: "Dùng thử miễn phí",
+    }
+    const { presentation } = applyTemplate(launch, { ...base, copy })
+    expect(presentation.graphics.map((g) => g.kind)).toEqual([
+      "slide",
+      "end-card",
+    ])
+    expect(readingIssues(presentation, base.durationMs)).toEqual([])
+  })
+
   it("sets the look's shots and intro, the text style, lens and brand background", () => {
     const { shots, presentation } = applyTemplate(launch, base)
     expect(Object.keys(shots).sort()).toEqual(["m1", "m2", "m3"])
@@ -49,6 +68,37 @@ describe("applyTemplate", () => {
       to: "#0f172a",
     })
     expect(presentation.template).toBe("launch")
+  })
+
+  it("leaves an AI headline readable once the intro slide has gone", () => {
+    // As the AI's plan places it: on the first moment, under the slide.
+    const headline = textItemSchema.parse({
+      id: "t1",
+      atMs: 1000,
+      durationMs: 2800,
+      text: "Send every invoice in one click",
+      role: "headline",
+      x: 0.5,
+      y: 0.14,
+      align: "center",
+      track: 1,
+    })
+    const { presentation } = applyTemplate(launch, {
+      ...base,
+      current: {
+        shots: {},
+        presentation: { ...defaultPresentation, texts: [headline] },
+      },
+    })
+    expect(readingIssues(presentation, base.durationMs)).toMatchObject([
+      { id: "t1", shownMs: 1200 },
+    ])
+    const readable = giveReadingTime(
+      presentation,
+      base.durationMs,
+      defaultPresentation
+    )
+    expect(readingIssues(readable, base.durationMs)).toEqual([])
   })
 
   it("sets its background pattern, and clears one it doesn't use", () => {

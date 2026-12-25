@@ -38,6 +38,7 @@ import {
   type FocusShape,
   type GraphicItem,
   type GraphicKind,
+  type ReadingIssue,
 } from "@/shared/motion"
 import { Button } from "@/shared/ui/button"
 import { Field, FieldDescription, FieldLabel } from "@/shared/ui/field"
@@ -53,6 +54,7 @@ import {
 } from "../lib/graphic-templates"
 import { PanelHeading, SliderField, TextColorField } from "./editor-panels"
 import { draggablePreset, LayerControl } from "./layer-control"
+import { ReadingHint, TooQuickMark } from "./reading-hint"
 
 const icons: Record<
   GraphicKind,
@@ -130,8 +132,11 @@ export function GraphicsPanel({
   onRemove,
   onTogglePick,
   swatches,
+  tooQuick,
 }: {
   items: GraphicItem[]
+  /** The ones whose words go by too quickly to read. */
+  tooQuick: ReadingIssue[]
   selectedId: string | null
   playheadMs: number
   /** The selected key moment, if any. */
@@ -270,6 +275,9 @@ export function GraphicsPanel({
                     {graphicInfo[item.kind].label}
                     {item.text ? ` · ${item.text}` : ""}
                   </span>
+                  {tooQuick.some((issue) => issue.id === item.id) && (
+                    <TooQuickMark />
+                  )}
                 </button>
               </li>
             )
@@ -281,6 +289,7 @@ export function GraphicsPanel({
         <GraphicInspector
           key={selected.id}
           item={selected}
+          issue={tooQuick.find((issue) => issue.id === selected.id)}
           playheadMs={playheadMs}
           isPicking={isPicking}
           swatches={swatches}
@@ -295,6 +304,7 @@ export function GraphicsPanel({
 
 function GraphicInspector({
   item,
+  issue,
   playheadMs,
   isPicking,
   swatches,
@@ -303,6 +313,7 @@ function GraphicInspector({
   onTogglePick,
 }: {
   item: GraphicItem
+  issue: ReadingIssue | undefined
   playheadMs: number
   isPicking: boolean
   swatches: string[]
@@ -563,6 +574,10 @@ function GraphicInspector({
         step={100}
         format={(ms) => `${(ms / 1000).toFixed(1)} s`}
         onChange={(durationMs) => onUpdate({ durationMs }, "duration")}
+      />
+      <ReadingHint
+        issue={issue}
+        onKeep={(durationMs) => onUpdate({ durationMs }, "reading-time")}
       />
 
       <div className="flex flex-wrap gap-2">

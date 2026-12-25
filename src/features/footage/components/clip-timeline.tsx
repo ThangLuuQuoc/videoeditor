@@ -7,6 +7,7 @@ import { transitionDefaults, type TimedPart } from "@/shared/motion"
 
 import { formatTimecode } from "../lib/format"
 import { dragMime, type DragPayload } from "./layer-control"
+import { TooQuickMark } from "./reading-hint"
 
 export type TimelineMoment = {
   id: string
@@ -500,6 +501,8 @@ export type OverlayBlock = {
   startMs: number
   endMs: number
   label: string
+  /** Its words go by too quickly to read. */
+  tooQuick: boolean
 }
 
 /**
@@ -761,6 +764,11 @@ function OverlayTracks({
                       <span className="min-w-0 flex-1 truncate px-1.5">
                         {item.label}
                       </span>
+                      {item.tooQuick && (
+                        <span className="mr-1">
+                          <TooQuickMark />
+                        </span>
+                      )}
                       {onResize && (
                         <span
                           className="h-full w-2 shrink-0 cursor-ew-resize bg-foreground/15 hover:bg-foreground/30"

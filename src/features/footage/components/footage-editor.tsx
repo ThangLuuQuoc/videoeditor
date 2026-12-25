@@ -5,6 +5,7 @@ import {
   ArrowLeftIcon,
   FlagIcon,
   FilmIcon,
+  TimerIcon,
   LayoutTemplateIcon,
   ListIcon,
   PaletteIcon,
@@ -36,6 +37,7 @@ import {
   useSyncExternalStore,
   useTransition,
 } from "react"
+import { flushSync } from "react-dom"
 
 import {
   joinWithPrevious,
@@ -54,12 +56,14 @@ import {
   type TextItem,
   boxAround,
   freeTrack,
+  giveReadingTime,
   graphicInfo,
   graphicKinds,
   type GraphicKind,
   isLayoutGraphic,
   isScreenGraphic,
   type GraphicItem,
+  readingIssues,
   type Recipe,
   type RecipeTarget,
   type Story,
@@ -788,6 +792,12 @@ export function FootageEditor({
   }
 
   // ── Layers (text and graphics on the timeline) ──
+  /** Words that go by too quickly to read (nothing to fix when read-only). */
+  const tooQuick = useMemo(
+    () => (readOnly ? [] : readingIssues(presentation, durationMs)),
+    [readOnly, presentation, durationMs]
+  )
+  const isTooQuick = (id: string) => tooQuick.some((issue) => issue.id === id)
   /** Every text and graphic as a block, in footage time. */
   const overlays: OverlayBlock[] = [
     ...presentation.texts.map((item) => ({
@@ -801,6 +811,7 @@ export function FootageEditor({
         toOutputNearest(edit, durationMs, item.atMs) + item.durationMs
       ),
       label: plainText(item.text),
+      tooQuick: isTooQuick(item.id),
     })),
     ...presentation.graphics.map((item) => ({
       id: item.id,
@@ -815,6 +826,7 @@ export function FootageEditor({
       label: item.text
         ? `${graphicInfo[item.kind].label} · ${item.text}`
         : graphicInfo[item.kind].label,
+      tooQuick: isTooQuick(item.id),
     })),
   ]
   /** The lowest layer free from `atMs` for `lengthMs` of ad time. */
@@ -835,6 +847,21 @@ export function FootageEditor({
     }
     setSelectedGraphicId(id)
     if (!readOnly) setTool("graphics")
+  }
+  /** Opens the next text or graphic that's too quick to read. */
+  function showNextTooQuick() {
+    const open = tool === "text" ? selectedTextId : selectedGraphicId
+    const at = tooQuick.findIndex((issue) => issue.id === open)
+    const issue = tooQuick[(at + 1) % tooQuick.length]
+    const block = overlays.find((overlay) => overlay.id === issue?.id)
+    if (!block) return
+    // Its settings must be there to scroll to: they're far down the panel.
+    flushSync(() => selectOverlay(block.id))
+    document
+      .querySelector(`[data-reading-hint="${CSS.escape(block.id)}"]`)
+      ?.scrollIntoView({ block: "nearest" })
+    playerRef.current?.pause()
+    seek(block.startMs + 500)
   }
   function moveOverlay(id: string, atMs: number, track: number) {
     if (presentation.texts.some((t) => t.id === id)) {
@@ -1604,7 +1631,14 @@ export function FootageEditor({
         : next
       // One undoable step; saved like any other change.
       change(
-        styled,
+        {
+          ...styled,
+          presentation: giveReadingTime(
+            styled.presentation,
+            durationMs,
+            history.present.presentation
+          ),
+        },
         `ai:${instruction}:${JSON.stringify(scope)}:${Math.random()}`
       )
       if (template) setAspect(template.shape)
@@ -1900,6 +1934,7 @@ export function FootageEditor({
               <TabsContent value="text">
                 <TextPanel
                   items={presentation.texts}
+                  tooQuick={tooQuick}
                   selectedId={selectedTextId}
                   videoAnimation={presentation.textStyle.animation}
                   playheadMs={sourceMs}
@@ -1947,6 +1982,7 @@ export function FootageEditor({
               <TabsContent value="graphics">
                 <GraphicsPanel
                   items={presentation.graphics}
+                  tooQuick={tooQuick}
                   selectedId={selectedGraphicId}
                   playheadMs={sourceMs}
                   moment={
@@ -2290,6 +2326,21 @@ export function FootageEditor({
                 />
                 Nothing changes on screen ({(idleMs / 1000).toFixed(1)} s)
               </span>
+            )}
+            {tooQuick.length > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="text-destructive"
+                title="Show the next one"
+                aria-label={`${tooQuick.length} too quick to read`}
+                onClick={showNextTooQuick}
+              >
+                <TimerIcon data-icon="inline-start" />
+                {tooQuick.length}
+                <span className="max-sm:hidden">too quick to read</span>
+              </Button>
             )}
             {!readOnly && (
               <Button
