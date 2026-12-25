@@ -1,7 +1,6 @@
 // The page HyperFrames renders: RenderVideo (the export's composition) with
 // its props from <script id="render-props">, seeked frame by frame through
-// HyperFrames' `hf-seek` event. Bundled by render-process-hyperframes.ts with
-// `remotion` aliased to ./remotion-shim.
+// HyperFrames' `hf-seek` event. Bundled by render-process-hyperframes.ts.
 import { useEffect, useState } from "react"
 import { flushSync } from "react-dom"
 import { createRoot } from "react-dom/client"
@@ -14,10 +13,10 @@ import {
   pendingWork,
   reassertVideos,
   seekFailures,
-  ShimProviders,
+  StageProviders,
   videosSettled,
   type VideoConfig,
-} from "./remotion-shim"
+} from "./runtime"
 
 declare global {
   interface Window {
@@ -54,9 +53,9 @@ function RenderRoot() {
     showFrame = setFrame
   }, [])
   return (
-    <ShimProviders config={config} frame={frame}>
+    <StageProviders config={config} frame={frame}>
       <RenderVideo {...props} />
-    </ShimProviders>
+    </StageProviders>
   )
 }
 

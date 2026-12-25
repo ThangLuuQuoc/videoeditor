@@ -1,12 +1,13 @@
-// The parts of `remotion` that src/remotion uses, driven by HyperFrames'
-// `hf-seek` event instead of Remotion's renderer. The HyperFrames render
-// (src/shared/render/render-process-hyperframes.ts) bundles the compositions
-// with `remotion` aliased to this file, so they render unchanged.
+// What the compositions in src/stage are written with: the current frame,
+// timed sequences, frame-exact video. HyperFrames itself only seeks a page
+// (`hf-seek`) and captures it; this turns each seek into a React render and
+// tells it when the frame is ready. The editor's StagePlayer drives the same
+// code from its own clock.
 //
-// Covered: AbsoluteFill, Sequence (from / durationInFrames / premountFor /
-// layout), useCurrentFrame, useVideoConfig, OffthreadVideo (trimBefore /
-// playbackRate), Img, delayRender / continueRender. Anything else fails the
-// bundle (a missing export), so a new Remotion API can't slip in unnoticed.
+// The names follow Remotion, which the stage was first written for: AbsoluteFill,
+// Sequence (from / durationInFrames / premountFor / layout), useCurrentFrame,
+// useVideoConfig, OffthreadVideo (trimBefore / playbackRate), Img,
+// delayRender / continueRender. The code is ours; Remotion is not installed.
 import {
   createContext,
   forwardRef,
@@ -36,7 +37,7 @@ const OffsetContext = createContext(0)
 /** Inside a premounted (not yet started) Sequence: time is frozen at its first frame. */
 const PremountContext = createContext(false)
 
-export const ShimProviders = ({
+export const StageProviders = ({
   config,
   frame,
   children,
@@ -52,8 +53,7 @@ export const ShimProviders = ({
 
 export function useVideoConfig(): VideoConfig {
   const config = useContext(ConfigContext)
-  if (!config)
-    throw new Error("useVideoConfig() outside the HyperFrames bridge root")
+  if (!config) throw new Error("useVideoConfig() outside the stage")
   return config
 }
 
@@ -263,7 +263,7 @@ export const videosSettled = () =>
 
 type VideoProps = Omit<React.VideoHTMLAttributes<HTMLVideoElement>, "src"> & {
   src: string
-  /** Source frames skipped at the start (Remotion 4.0.3xx+ name). */
+  /** Source frames skipped at the start. */
   trimBefore?: number
   playbackRate?: number
 }
@@ -329,7 +329,7 @@ export const Img = forwardRef<
     }
   })
   return (
-    // Remotion's <Img> is a plain <img> (next/image has no place in a render
+    // A plain <img> (next/image has no place in a render
     // page); callers pass alt through props.
     // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
     <img
@@ -342,7 +342,3 @@ export const Img = forwardRef<
     />
   )
 })
-
-// Not used by the compositions, but imported by Root.tsx (which the bridge does not bundle).
-export const Composition = () => null
-export const registerRoot = () => undefined

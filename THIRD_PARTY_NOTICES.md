@@ -7,8 +7,8 @@ Code in this repository that is adapted from other projects.
 - **Source:** https://github.com/Leonxlnx/cinetic, commit `3f7836b`
 - **Licence:** MIT (checked 2026-12-25)
 - **Used for:**
-  - transitions (`src/remotion/compositions/transitions.ts`): "Cross fall" after `CrossFall`, "Strip shove" after `Shove`, "Speed cut" after `VelocityCut`, "Tile flood" after `TileFlood`, "Glitch" after `GlitchCut`
-  - text styles (`src/shared/motion/text.ts`, `src/remotion/components/TextLayer.tsx`): "Ink line" after `InkLine`, "Blur sweep" after `BlurSweep`, "Scramble" after `ScrambleType`
+  - transitions (`src/stage/compositions/transitions.ts`): "Cross fall" after `CrossFall`, "Strip shove" after `Shove`, "Speed cut" after `VelocityCut`, "Tile flood" after `TileFlood`, "Glitch" after `GlitchCut`
+  - text styles (`src/shared/motion/text.ts`, `src/stage/components/TextLayer.tsx`): "Ink line" after `InkLine`, "Blur sweep" after `BlurSweep`, "Scramble" after `ScrambleType`
   - background patterns (`src/shared/motion/backdrop.ts`): "Grid" after `HairlineGrid`, "Blueprint" after `TechGrid`, "Orbits" after `OrbitLines`
 
 > MIT License

@@ -15,7 +15,7 @@ import {
   AnimatedText,
   textColors,
   type StageFonts,
-} from "@/remotion/components/TextLayer"
+} from "@/stage/components/TextLayer"
 import { cn } from "@/shared/lib/utils"
 import {
   graphicInfo,

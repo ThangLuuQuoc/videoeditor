@@ -86,8 +86,8 @@ Templates & AI first cut (§7.16), Try-it (§7.1), launch polish (landing, legal
 | Styling | **Tailwind CSS** + **shadcn/ui** primitives, restyled to the ReelPilot design system | Tokens in Section 12 |
 | AI text | **Vercel AI SDK** with a provider registry | Model-agnostic; no vendor lock-in |
 | Background jobs | **pg-boss** (job queue stored in Neon Postgres), run by our own worker in `src/worker` | No extra service; code against the `src/shared/jobs` wrapper. Worker connects via `DATABASE_URL_UNPOOLED` |
-| Video composition | **Remotion** (compositions in `src/remotion`): `FootageStage` (one clip) and `ProjectStage` (a project); the editor previews them in `@remotion/player` | `TODO(owner)`: review Remotion's license terms for commercial use |
-| Render infra | Remotion renderer run by the worker (`src/shared/render`): each render in its own Node process, Chrome Headless Shell + Remotion's ffmpeg; the render bundle is `src/remotion/index.ts` with the kit fonts self-hosted from Fontsource | Worker host (owner, 2026-09-28): local for now; a Hostinger VPS (Docker) at launch, the app stays on Hostinger Node.js |
+| Video composition | React compositions in `src/stage`: `FootageStage` (one clip) and `ProjectStage` (a project), on our own small runtime (`src/stage/hyperframes/runtime.tsx`); the editor previews them in `StagePlayer` | Remotion removed 2026-12-25 |
+| Render infra | **HyperFrames** (Apache-2.0) run by the worker (`src/shared/render`): each render in its own Node process, Chrome Headless Shell + ffmpeg; the render page is `src/stage/hyperframes/entry.tsx` with the kit fonts self-hosted from Fontsource | Worker host (owner, 2026-09-28): local for now; a Hostinger VPS (Docker) at launch, the app stays on Hostinger Node.js |
 | Storage | **Neon Object Storage** (S3-compatible, branches with the database) via the Files SDK `neon` adapter | Signed URLs only; credentials come from `neon env pull` |
 | Email | Resend + React Email | |
 | Rate limiting | Postgres (Neon) table in `src/shared/rate-limit`; Better Auth's database rate-limit storage | No Redis service |
@@ -171,8 +171,8 @@ reelpilot/
 │   │   ├── projects/         # videos: clips joined into one (M4; "videos" in the UI)
 │   │   ├── exports/          # MP4 export jobs and share links (M5)
 │   │   └── try-it/           # anonymous URL → recorded tour → preview (Later)
-│   ├── worker/               # our own job worker: pg-boss + ffmpeg + Remotion (own Dockerfile)
-│   ├── remotion/
+│   ├── worker/               # our own job worker: pg-boss + ffmpeg + HyperFrames
+│   ├── stage/
 │   │   ├── compositions/     # FootageStage (a clip), ProjectStage (a project)
 │   │   └── components/       # player footage, text, graphics, layouts
 │   └── shared/
@@ -349,7 +349,7 @@ model ProjectClip { id String @id @default(cuid()) projectId String footageId St
 ## 9. Export pipeline notes (M5)
 
 - Heavy work runs in background jobs (pg-boss in the worker); the page shows progress.
-- One job per export: render `ProjectStage` (or `FootageStage` for one clip) with Remotion at 1080p in the chosen shape → store the MP4 → the page offers the download and the share link.
+- One job per export: render `ProjectStage` (or `FootageStage` for one clip) with HyperFrames at 1080p in the chosen shape → store the MP4 → the page offers the download and the share link.
 - The render path is frame-exact (a Sequence per part); the editor preview uses persistent videos for smooth playback. Both run the same compositions, so they match; M5 checks that on real renders. Fonts the editor loads through next/font must be available to the renderer.
 - Retries: 3 attempts with backoff; then mark failed with a clear message.
 
@@ -702,9 +702,6 @@ AWS_SECRET_ACCESS_KEY=
 AWS_ENDPOINT_URL_S3=
 AWS_REGION=
 
-# Optional: Remotion company licence key, used when rendering exports
-# REMOTION_LICENSE_KEY=
-
 SENTRY_DSN=
 NEXT_PUBLIC_APP_URL=
 ```
@@ -726,7 +723,7 @@ All env vars are validated at startup in `src/shared/config/env.ts`.
 - [x] Jobs platform: own worker + pg-boss on Neon (2026-09-23).
 - [x] Render infra: Remotion in the same worker (2026-09-23).
 - [x] Worker host (2026-09-28): local now; a Hostinger VPS with Docker at launch (it needs ffmpeg and headless Chrome); the app on Hostinger Node.js.
-- [ ] Remotion licence: free for individuals and companies of up to 3 people; larger companies need a company licence (set `REMOTION_LICENSE_KEY`). `TODO(owner)`: confirm which applies.
+- [x] Remotion licence: no longer needed, Remotion was removed (owner, 2026-12-25).
 - [x] Share links play the newest export (2026-09-28), not one link per export.
 - [x] Voice and presenters: removed (2026-09-28); no voice in V1.
 - [x] No plans (2026-09-28): free for now — unlimited brand kits and clips; every clip up to 1 GB and 10 minutes.

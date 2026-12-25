@@ -1,13 +1,13 @@
 // A 2-clip project heavy on motion graphics (magnifier = a second
 // OffthreadVideo, logo/end card = <Img>, callout, lower third, split layout),
-// rendered through the app's renderVideo() with whichever RENDER_ENGINE is set.
+// rendered through the app's renderVideo().
 // Serve the fixtures with byte ranges first:
 //   node docs/hyperframes/spike-phase0/e2e/serve.mjs docs/hyperframes/spike-phase0/reelpilot-bridge/fixtures 8791
 // Then, from the repo root:
-//   RENDER_ENGINE=hyperframes TSX_TSCONFIG_PATH=tsconfig.json node --env-file=docs/hyperframes/spike-phase0/e2e/ci.env \
+//   TSX_TSCONFIG_PATH=tsconfig.json node --env-file=docs/hyperframes/spike-phase0/e2e/ci.env \
 //     --conditions=react-server --import tsx docs/hyperframes/spike-phase0/e2e/render-graphics.mts out.mp4
 import { renderVideo } from "@/shared/render"
-import type { RenderProps } from "@/remotion/RenderVideo"
+import type { RenderProps } from "@/stage/RenderVideo"
 import { defaultPresentation, graphicItemSchema } from "@/shared/motion"
 
 const base = process.env.SAMPLE_MEDIA_BASE ?? "http://127.0.0.1:8791"
@@ -78,4 +78,4 @@ const props: RenderProps = {
 const output = process.argv[2] ?? "graphics.mp4"
 const started = Date.now()
 const result = await renderVideo({ props, outputPath: output })
-console.log(`${process.env.RENDER_ENGINE ?? "default"}: ${JSON.stringify(result)} in ${((Date.now() - started) / 1000).toFixed(1)}s -> ${output}`)
+console.log(`hyperframes: ${JSON.stringify(result)} in ${((Date.now() - started) / 1000).toFixed(1)}s -> ${output}`)

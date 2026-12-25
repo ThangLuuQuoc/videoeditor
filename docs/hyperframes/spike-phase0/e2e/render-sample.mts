@@ -1,13 +1,13 @@
 // Renders a 2-clip ReelPilot project through the app's own renderVideo()
-// (src/shared/render), with whichever RENDER_ENGINE is set.
+// (src/shared/render).
 // Serve the footage first (needs footage.mp4 next to the server):
 //   (cd docs/hyperframes/spike-phase0/reelpilot-bridge/fixtures && python -m http.server 8790 --bind 127.0.0.1)
 // Then, from the repo root:
-//   RENDER_ENGINE=hyperframes TSX_TSCONFIG_PATH=tsconfig.json node --env-file=docs/hyperframes/spike-phase0/e2e/ci.env //     --conditions=react-server --import tsx docs/hyperframes/spike-phase0/e2e/render-sample.mts out.mp4
+//   TSX_TSCONFIG_PATH=tsconfig.json node --env-file=docs/hyperframes/spike-phase0/e2e/ci.env //     --conditions=react-server --import tsx docs/hyperframes/spike-phase0/e2e/render-sample.mts out.mp4
 import { writeFileSync } from "node:fs"
 
 import { renderVideo } from "@/shared/render"
-import type { RenderProps } from "@/remotion/RenderVideo"
+import type { RenderProps } from "@/stage/RenderVideo"
 import { defaultPresentation } from "@/shared/motion"
 
 // SAMPLE_MEDIA_URL: 8790 = python http.server (no byte ranges), 8791 = serve.mjs (ranges, like S3)
@@ -111,4 +111,4 @@ const result = await renderVideo({
     }
   },
 })
-console.log(`\n${process.env.RENDER_ENGINE ?? "default"}: ${JSON.stringify(result)} in ${((Date.now() - started) / 1000).toFixed(1)}s -> ${output}`)
+console.log(`\nhyperframes: ${JSON.stringify(result)} in ${((Date.now() - started) / 1000).toFixed(1)}s -> ${output}`)

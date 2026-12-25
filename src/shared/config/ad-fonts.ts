@@ -1,7 +1,7 @@
 /**
  * Fonts a brand kit can use in ads: widely used Google Fonts for social
  * video ads. Kits may only use these, so every ad can be rendered with the
- * exact font (Remotion loads them by name from M5). Order = menu order.
+ * exact font (exports load them by name). Order = menu order.
  */
 export const adFonts = [
   { name: "Inter", category: "Sans serif", headingWeight: 700 },

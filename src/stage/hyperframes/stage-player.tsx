@@ -1,11 +1,10 @@
 "use client"
 
-// The editor's preview player, in place of @remotion/player. It plays the
-// compositions in src/remotion through the same Remotion shim the HyperFrames
-// export uses (next.config.ts aliases `remotion` to ./remotion-shim), so the
-// preview runs the code the export renders, with no Remotion runtime.
+// The editor's preview player. It plays the compositions in src/stage on the
+// same runtime the HyperFrames export uses (./runtime), so the preview runs
+// the code the export renders.
 //
-// It keeps only what the editor used of Remotion's PlayerRef: play, pause,
+// It keeps only what the editor needs: play, pause,
 // seekTo, isPlaying, getCurrentFrame, and the frameupdate / seeked / play /
 // pause / ended events.
 import {
@@ -24,7 +23,7 @@ import {
 import type { AudioTrack } from "../voice-tracks"
 
 import { fitScale, framesAfter } from "./player-clock"
-import { ShimProviders, type VideoConfig } from "./remotion-shim"
+import { StageProviders, type VideoConfig } from "./runtime"
 import { useTrackAudio } from "./use-track-audio"
 
 type FrameDetail = { frame: number }
@@ -270,16 +269,16 @@ function StagePlayerInner<P extends object>(
             overflow: "hidden",
           }}
         >
-          <ShimProviders config={config} frame={frame}>
+          <StageProviders config={config} frame={frame}>
             <Component {...inputProps} />
-          </ShimProviders>
+          </StageProviders>
         </div>
       )}
     </div>
   )
 }
 
-/** Plays a src/remotion composition in the editor (see the file comment). */
+/** Plays a src/stage composition in the editor (see the file comment). */
 export const StagePlayer = forwardRef(StagePlayerInner) as <P extends object>(
   props: StagePlayerProps<P> & { ref?: React.Ref<StagePlayerRef> }
 ) => React.ReactElement

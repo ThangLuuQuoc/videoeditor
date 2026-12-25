@@ -1,5 +1,5 @@
-import type { StageFonts } from "@/remotion/components/TextLayer"
-import { stageFontsWith } from "@/remotion/fonts"
+import type { StageFonts } from "@/stage/components/TextLayer"
+import { stageFontsWith } from "@/stage/fonts"
 import { adFontFamily } from "@/shared/lib/ad-font-faces"
 
 /** The stage's fonts from a brand kit's (loaded by next/font). */

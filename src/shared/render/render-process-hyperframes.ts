@@ -1,9 +1,7 @@
-// Runs one render with HyperFrames in its own Node process (see ./index.ts),
-// with the same protocol as ./render-process.ts (Remotion).
+// Runs one render with HyperFrames in its own Node process (see ./index.ts).
 //
-// The compositions in src/remotion render unchanged: they are bundled for the
-// browser with `remotion` aliased to src/remotion/hyperframes/remotion-shim,
-// put on a HyperFrames page (src/remotion/hyperframes/entry.tsx) and rendered
+// The compositions in src/stage are bundled for the browser, put on a
+// HyperFrames page (src/stage/hyperframes/entry.tsx) and rendered
 // by the pinned `hyperframes` CLI, which seeks each frame and encodes with the
 // bundled ffmpeg. No "server-only" here (plain Node child process).
 //
@@ -26,10 +24,10 @@ import {
   framesFor,
   stageFps,
   stageSizes,
-} from "@/remotion/compositions/FootageStage"
-import { projectDurationMs } from "@/remotion/compositions/ProjectStage"
-import type { RenderProps } from "@/remotion/RenderVideo"
-import { voiceTracks, type AudioTrack } from "@/remotion/voice-tracks"
+} from "@/stage/compositions/FootageStage"
+import { projectDurationMs } from "@/stage/compositions/ProjectStage"
+import type { RenderProps } from "@/stage/RenderVideo"
+import { voiceTracks, type AudioTrack } from "@/stage/voice-tracks"
 
 const send = (message: object) =>
   process.stdout.write(`${JSON.stringify(message)}\n`)
@@ -37,19 +35,16 @@ const send = (message: object) =>
 const require = createRequire(import.meta.url)
 const root = process.cwd()
 
-/** The browser bundle: the compositions with `remotion` swapped for the shim. */
+/** The browser bundle: the compositions and their page. */
 async function bundleStage(outDir: string) {
   await build({
-    entryPoints: { stage: resolve(root, "src/remotion/hyperframes/entry.tsx") },
+    entryPoints: { stage: resolve(root, "src/stage/hyperframes/entry.tsx") },
     bundle: true,
     format: "iife",
     platform: "browser",
     target: "chrome120",
     outdir: outDir,
     jsx: "automatic",
-    alias: {
-      remotion: resolve(root, "src/remotion/hyperframes/remotion-shim.tsx"),
-    },
     // The kit fonts (@fontsource CSS) ship next to the page.
     loader: { ".woff2": "file", ".woff": "file" },
     assetNames: "fonts/[name]-[hash]",

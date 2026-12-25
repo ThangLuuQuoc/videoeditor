@@ -28,7 +28,7 @@ Chi tiết từng hạng mục: `README.md` mục 2.
   1. **Chạy được ở production** (M6–M7).
   2. **Có lý do để người dùng quay lại**: template + AI first cut, rồi giọng đọc + phụ đề tiếng Việt (M8–M9).
   3. **Kênh tăng trưởng**: nhiều phiên bản/khung hình, Try-it từ URL (M10–M11).
-- **Đã chốt (19/10):** Q1 không cần lo license (repo gốc public, đi kèm video hướng dẫn); Q3 chỉ deploy Docker local. Còn mở: Q2 thị trường, Q4 bỏ hẳn Remotion, Q5 provider giọng đọc, Q6 tên/điều khoản.
+- **Đã chốt (19/10):** Q1 không cần lo license (repo gốc public, đi kèm video hướng dẫn); Q3 chỉ deploy Docker local. Q4 bỏ hẳn Remotion: xong 25/12/2026. Còn mở: Q2 thị trường, Q5 provider giọng đọc, Q6 tên/điều khoản.
 
 ---
 
@@ -78,7 +78,7 @@ Founder quay app (hoặc upload video) → AI phân tích các khoảnh khắc c
 | Q1 | **License mã ReelPilot** | ✅ **Đã chốt 19/10:** không cần quan tâm. ReelPilot là repo public đi kèm video hướng dẫn trên YouTube | — |
 | Q2 | **Thị trường đầu tiên** | Việt Nam trước: giọng đọc + phụ đề tiếng Việt là khác biệt rõ nhất; giao diện song ngữ để sau | M9 |
 | Q3 | **Nơi deploy** | ✅ **Đã chốt 19/10:** hiện chỉ Docker ở máy local để test. Hostinger/cloud để sau | M7 (local) |
-| Q4 | **Bỏ hẳn Remotion** (`RENDER_ENGINE=remotion`, `remotion`, `@remotion/bundler`, `@remotion/renderer`) | Giữ làm phương án dự phòng đến hết M7 (2 tuần production không có sự cố render), rồi gỡ và đổi tên `src/remotion` → `src/stage` | M6 (phần dọn dẹp) |
+| Q4 | **Bỏ hẳn Remotion** (`RENDER_ENGINE=remotion`, `remotion`, `@remotion/bundler`, `@remotion/renderer`) | ✅ Chủ dự án chốt 25/12/2026: gỡ luôn, không chờ production; `src/remotion` → `src/stage` | M6 (phần dọn dẹp) |
 | Q5 | **Giọng đọc (TTS)** — build plan §10 ghi "no voice planned" | Mở lại cho M9 qua adapter. Tiếng Việt: thử 2–3 nhà cung cấp cloud và Kokoro chạy local (HyperFrames hỗ trợ sẵn); chọn theo chất lượng nghe thử + chi phí | M9 |
 | Q6 | Tên sản phẩm, domain, điều khoản (đang là `TODO(owner)` trong build plan) | Chốt trước khi mở cho người dùng ngoài | M7 |
 | Q7 | **Mô hình tạo ảnh** (ảnh nguyên liệu/bước còn thiếu trong template thể loại) | Qua adapter như giọng đọc: `generateImage` của AI SDK, `IMAGE_PROVIDER` = openai \| google \| test. Cần chốt nhà cung cấp, ngân sách/ngày, và có gắn nhãn "ảnh minh họa" không | M12 bước 1b |
@@ -216,7 +216,7 @@ Theo thứ tự đề xuất (mã A–G là mã trong tài liệu đó):
 ```
 Editor (Next.js)                         Worker (pg-boss, Docker)
   StagePlayer ─┐                           renderExport job
-               ├─ src/remotion (→ src/stage sau Q4)
+               ├─ src/stage
   shim ────────┘     compositions + graphics + text + [audio M9]
                          │                      │
                  src/shared/motion        render-process-hyperframes
@@ -227,7 +227,7 @@ Editor (Next.js)                         Worker (pg-boss, Docker)
 Thêm theo milestone:
 - **M8:** `shared/motion/templates.ts` (zod) và slice `features/templates` (hoặc gộp vào `footage`/`projects`, sẽ chốt khi thiết kế).
 - **M9:** `shared/voice` (adapter TTS), track audio trong `Presentation`/`ProjectStageProps`, shim `<Audio>`.
-- **Q4:** gỡ `render-process.ts`, `src/remotion/Root.tsx`, `index.ts`, các gói Remotion; đổi tên thư mục.
+- **Q4:** ✅ (25/12/2026) đã gỡ `render-process.ts`, `src/remotion/Root.tsx`, `index.ts`, các gói Remotion; đổi tên thư mục.
 
 ---
 

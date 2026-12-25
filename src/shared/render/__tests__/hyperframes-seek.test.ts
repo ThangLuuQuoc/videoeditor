@@ -7,7 +7,7 @@ import { join } from "node:path"
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
-import type { RenderProps } from "@/remotion/RenderVideo"
+import type { RenderProps } from "@/stage/RenderVideo"
 import { fillPlaceholderEnv } from "@/shared/testing/placeholder-env"
 
 // A real HyperFrames render (headless Chrome + ffmpeg), so it runs where the
@@ -71,7 +71,6 @@ describe.runIf(runs)("HyperFrames render: footage seeks", () => {
 
   beforeAll(async () => {
     fillPlaceholderEnv()
-    process.env.RENDER_ENGINE = "hyperframes"
     media = await import("@/shared/media")
     dir = await mkdtemp(join(tmpdir(), "reelpilot-seek-test-"))
     const footage = join(dir, "footage.mp4")
@@ -116,7 +115,7 @@ describe.runIf(runs)("HyperFrames render: footage seeks", () => {
     const { renderVideo } = await import("@/shared/render")
     const { outputLayout } = await import("@/shared/motion")
     const { defaultPresentation } = await import("@/shared/motion")
-    const { framesFor } = await import("@/remotion/compositions/FootageStage")
+    const { framesFor } = await import("@/stage/compositions/FootageStage")
 
     const { port } = server.address() as AddressInfo
     const cut = { kind: "cut", durationMs: 0, direction: "left" } as const

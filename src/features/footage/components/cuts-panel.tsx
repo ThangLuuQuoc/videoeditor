@@ -12,8 +12,8 @@ import {
 } from "lucide-react"
 import { useEffect, useId, useRef, useState } from "react"
 
-import { LookDefs, lookCss } from "@/remotion/components/layer-look"
-import { enterStyle, exitStyle } from "@/remotion/compositions/transitions"
+import { LookDefs, lookCss } from "@/stage/components/layer-look"
+import { enterStyle, exitStyle } from "@/stage/compositions/transitions"
 import { cn } from "@/shared/lib/utils"
 import {
   speeds,

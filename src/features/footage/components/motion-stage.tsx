@@ -10,13 +10,13 @@ import {
   stageFps,
   stageSizes,
   type FootageStageProps,
-} from "@/remotion/compositions/FootageStage"
-import type { StageFonts } from "@/remotion/components/TextLayer"
-import { voiceTracks } from "@/remotion/voice-tracks"
+} from "@/stage/compositions/FootageStage"
+import type { StageFonts } from "@/stage/components/TextLayer"
+import { voiceTracks } from "@/stage/voice-tracks"
 import {
   StagePlayer,
   type StagePlayerRef,
-} from "@/remotion/hyperframes/stage-player"
+} from "@/stage/hyperframes/stage-player"
 
 import { cn } from "@/shared/lib/utils"
 
@@ -37,7 +37,7 @@ export type StageAspect = keyof typeof stageAspects
 
 /**
  * The clip on its stage, played by the StagePlayer: the same composition
- * (src/remotion, through the same Remotion shim) renders the final video,
+ * (src/stage) renders the final video,
  * so the preview is what gets rendered. Time and play state are reported to the editor.
  */
 export function MotionStage({

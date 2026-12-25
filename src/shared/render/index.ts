@@ -8,26 +8,19 @@ import { createInterface } from "node:readline"
 
 import { env } from "@/shared/config/env"
 
-import type { RenderProps } from "@/remotion/Root"
+import type { RenderProps } from "@/stage/RenderVideo"
 
-// The compositions in src/remotion rendered to MP4 in headless Chrome, by
-// HyperFrames (default, ./render-process-hyperframes.ts: Apache-2.0, the
-// compositions bundled with a Remotion shim) or Remotion (§4,
-// ./render-process.ts), picked by RENDER_ENGINE. Each render runs in its own
-// process: the renderers can't load under the worker's "react-server"
-// condition, and Chrome's memory goes with it.
-
-const renderProcess = {
-  hyperframes: "src/shared/render/render-process-hyperframes.ts",
-  remotion: "src/shared/render/render-process.ts",
-} as const
+// The compositions in src/stage rendered to MP4 in headless Chrome by
+// HyperFrames (Apache-2.0), see ./render-process-hyperframes.ts. Each render
+// runs in its own process: the renderer can't load under the worker's
+// "react-server" condition, and Chrome's memory goes with it.
+const renderProcess = "src/shared/render/render-process-hyperframes.ts"
 
 export class RenderError extends Error {}
 
 /**
  * Renders `props` to an H.264 MP4 at `outputPath`, with the voiceover mixed
- * in when a clip has one (HyperFrames only; the Remotion engine renders no
- * audio). `onProgress` gets 0–1; aborting `signal` stops it.
+ * in when a clip has one. `onProgress` gets 0–1; aborting `signal` stops it.
  */
 export async function renderVideo(input: {
   props: RenderProps
@@ -49,12 +42,7 @@ export async function renderVideo(input: {
     return await new Promise((done, fail) => {
       const child = spawn(
         process.execPath,
-        [
-          "--import",
-          "tsx",
-          resolve(process.cwd(), renderProcess[env.RENDER_ENGINE]),
-          jobFile,
-        ],
+        ["--import", "tsx", resolve(process.cwd(), renderProcess), jobFile],
         { stdio: ["ignore", "pipe", "pipe"], signal: input.signal }
       )
       let result: { durationMs: number } | null = null

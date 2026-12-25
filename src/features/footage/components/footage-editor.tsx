@@ -24,7 +24,7 @@ import {
   VideoIcon,
   WandSparklesIcon,
 } from "lucide-react"
-import type { StagePlayerRef } from "@/remotion/hyperframes/stage-player"
+import type { StagePlayerRef } from "@/stage/hyperframes/stage-player"
 import {
   useCallback,
   useEffect,
@@ -68,7 +68,7 @@ import {
   withVersion,
   type VoiceLanguage,
 } from "@/shared/motion"
-import type { StageFonts } from "@/remotion/components/TextLayer"
+import type { StageFonts } from "@/stage/components/TextLayer"
 import { Button } from "@/shared/ui/button"
 import { LinkButton } from "@/shared/ui/link-button"
 import { Spinner } from "@/shared/ui/spinner"
@@ -173,7 +173,7 @@ import { isPhotoType } from "../schema"
 import { TemplatesPanel } from "./templates-panel"
 import { VoicePanel } from "./voice-panel"
 import { MotionStage, stageAspects, type StageAspect } from "./motion-stage"
-import { stageFps } from "@/remotion/compositions/FootageStage"
+import { stageFps } from "@/stage/compositions/FootageStage"
 import { err, type Result } from "@/shared/lib/result"
 import { cn } from "@/shared/lib/utils"
 import { RefreshWhileProcessing } from "./refresh-while-processing"

@@ -17,7 +17,7 @@ import "@fontsource/archivo-black/400.css"
 import "@fontsource-variable/playfair-display/wght.css"
 
 import { useState } from "react"
-import { continueRender, delayRender } from "remotion"
+import { continueRender, delayRender } from "./hyperframes/runtime"
 
 import type { stageSizes } from "./compositions/FootageStage"
 import {
@@ -40,8 +40,7 @@ const firstFamily = (list: string) =>
 
 /**
  * The stage, once the kit's fonts have loaded: a font that arrives after
- * the first frames would change the text mid-video. Shared by both render
- * engines (Remotion's Root and the HyperFrames page, src/remotion/hyperframes).
+ * the first frames would change the text mid-video.
  */
 export function RenderVideo(props: RenderProps) {
   const [handle] = useState(() => {

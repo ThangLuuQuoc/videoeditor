@@ -58,10 +58,6 @@ const envSchema = z.object({
   AWS_ENDPOINT_URL_S3: z.url(),
   AWS_REGION: z.string().min(1),
 
-  // Remotion company licence key for renders (M5 exports). Optional: not
-  // needed for individuals and small teams (see remotion.dev/license).
-  /** Export renderer: HyperFrames (default) or the original Remotion path. */
-  RENDER_ENGINE: z.enum(["hyperframes", "remotion"]).default("hyperframes"),
   /**
    * HyperFrames capture workers: a number or "auto". 1 by default: with
    * "auto" HyperFrames split a render across 5 Chrome workers on a GPU
@@ -72,38 +68,39 @@ const envSchema = z.object({
     .string()
     .regex(/^(auto|[1-9]\d?)$/)
     .default("1"),
-  REMOTION_LICENSE_KEY: z.string().min(1).optional(),
 
   NEXT_PUBLIC_APP_URL: z.url(),
 })
 
 /** A real voice provider needs its model, voice and key. */
 // Providers that need more settings once chosen (voice, pictures).
-const providerSchema = envSchema.superRefine((env, ctx) => {
-  const provider = env.VOICE_PROVIDER
-  if (!provider || provider === "test") return
-  const key = provider === "openai" ? "OPENAI_API_KEY" : "ELEVENLABS_API_KEY"
-  for (const name of ["VOICE_MODEL", "VOICE_ID", key] as const) {
-    if (!env[name]) {
-      ctx.addIssue({
-        code: "custom",
-        path: [name],
-        message: `Required when VOICE_PROVIDER is ${provider}.`,
-      })
+const providerSchema = envSchema
+  .superRefine((env, ctx) => {
+    const provider = env.VOICE_PROVIDER
+    if (!provider || provider === "test") return
+    const key = provider === "openai" ? "OPENAI_API_KEY" : "ELEVENLABS_API_KEY"
+    for (const name of ["VOICE_MODEL", "VOICE_ID", key] as const) {
+      if (!env[name]) {
+        ctx.addIssue({
+          code: "custom",
+          path: [name],
+          message: `Required when VOICE_PROVIDER is ${provider}.`,
+        })
+      }
     }
-  }
-}).superRefine((env, ctx) => {
-  if (env.IMAGE_PROVIDER !== "openai") return
-  for (const name of ["IMAGE_MODEL", "OPENAI_API_KEY"] as const) {
-    if (!env[name]) {
-      ctx.addIssue({
-        code: "custom",
-        path: [name],
-        message: "Required when IMAGE_PROVIDER is openai.",
-      })
+  })
+  .superRefine((env, ctx) => {
+    if (env.IMAGE_PROVIDER !== "openai") return
+    for (const name of ["IMAGE_MODEL", "OPENAI_API_KEY"] as const) {
+      if (!env[name]) {
+        ctx.addIssue({
+          code: "custom",
+          path: [name],
+          message: "Required when IMAGE_PROVIDER is openai.",
+        })
+      }
     }
-  }
-})
+  })
 
 export type Env = z.infer<typeof envSchema>
 

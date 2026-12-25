@@ -23,7 +23,7 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
-    files: ["src/app/**", "src/features/**", "src/remotion/**", "src/worker/**"],
+    files: ["src/app/**", "src/features/**", "src/stage/**", "src/worker/**"],
     rules: {
       "no-restricted-imports": [
         "error",

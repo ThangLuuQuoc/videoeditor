@@ -1,9 +1,9 @@
 "use client"
 
-import type { StagePlayerRef } from "@/remotion/hyperframes/stage-player"
+import type { StagePlayerRef } from "@/stage/hyperframes/stage-player"
 import { useEffect, useRef, useState } from "react"
 
-import { stageFps } from "@/remotion/compositions/FootageStage"
+import { stageFps } from "@/stage/compositions/FootageStage"
 import {
   frameGeometry,
   frameProjection,

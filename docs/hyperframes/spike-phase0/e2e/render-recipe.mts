@@ -11,7 +11,7 @@ import {
   applyRecipe,
   setRecipePicture,
 } from "@/features/footage/lib/recipe-template"
-import type { RenderProps } from "@/remotion/RenderVideo"
+import type { RenderProps } from "@/stage/RenderVideo"
 import { renderVideo } from "@/shared/render"
 import { defaultPresentation, recipeSchema } from "@/shared/motion"
 

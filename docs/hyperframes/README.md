@@ -5,7 +5,9 @@
 
 ## 1. Mục tiêu đang làm
 
-Thay **engine render export** của ReelPilot từ Remotion (`@remotion/renderer`, license riêng) sang **HyperFrames** (Apache 2.0), **giữ nguyên** các composition React trong `src/remotion`. Editor (preview bằng `@remotion/player`) chưa đổi, để làm sau.
+Thay **engine render export** của ReelPilot từ Remotion (`@remotion/renderer`, license riêng) sang **HyperFrames** (Apache 2.0), **giữ nguyên** các composition React trong `src/remotion`. Editor cũng đã bỏ `@remotion/player` (19/10).
+
+> **25/12/2026:** đã gỡ hẳn Remotion (Q4): không còn gói `remotion`, không còn `RENDER_ENGINE`, thư mục `src/remotion` đổi thành `src/stage`. Bảng trạng thái ở mục 2 là lịch sử, nên vẫn nhắc các tên cũ.
 
 ## 2. Trạng thái
 
@@ -39,32 +41,28 @@ Thay **engine render export** của ReelPilot từ Remotion (`@remotion/renderer
 
 | File | Thay đổi |
 | :--- | :--- |
-| `src/remotion/RenderVideo.tsx` (mới) | `RenderVideo` + `RenderProps` + import font `@fontsource`, tách ra khỏi `Root.tsx` để hai engine dùng chung |
-| `src/remotion/Root.tsx` | chỉ còn `<Composition>` của Remotion, import `RenderVideo` |
-| `src/remotion/hyperframes/remotion-shim.tsx` (mới) | 8 API Remotion (`AbsoluteFill`, `Sequence`, `useCurrentFrame`, `useVideoConfig`, `OffthreadVideo`, `Img`, `delayRender`, `continueRender`) điều khiển bởi sự kiện `hf-seek` |
-| `src/remotion/hyperframes/entry.tsx` (mới) | trang HyperFrames: đọc props từ `<script id="render-props">`, mount `RenderVideo`, xử lý `hf-seek` + `waitUntil` |
-| `src/shared/render/render-process-hyperframes.ts` (mới) | tiến trình con cùng giao thức với `render-process.ts`: esbuild bundle (alias `remotion` → shim) → trang HTML → `hyperframes render`; đọc tiến độ từ dòng `@hf-progress` |
-| `src/shared/render/index.ts` | chọn tiến trình theo `env.RENDER_ENGINE` |
+| `src/stage/RenderVideo.tsx` (mới) | `RenderVideo` + `RenderProps` + import font `@fontsource` |
+| `src/stage/hyperframes/runtime.tsx` (mới; tên cũ `remotion-shim.tsx`) | 8 API tự viết, đặt tên theo Remotion (`AbsoluteFill`, `Sequence`, `useCurrentFrame`, `useVideoConfig`, `OffthreadVideo`, `Img`, `delayRender`, `continueRender`) điều khiển bởi sự kiện `hf-seek` |
+| `src/stage/hyperframes/entry.tsx` (mới) | trang HyperFrames: đọc props từ `<script id="render-props">`, mount `RenderVideo`, xử lý `hf-seek` + `waitUntil` |
+| `src/shared/render/render-process-hyperframes.ts` (mới) | tiến trình con: esbuild bundle → trang HTML → `hyperframes render`; đọc tiến độ từ dòng `@hf-progress` |
 | `src/shared/render/__tests__/hyperframes-seek.test.ts` (mới) | test hồi quy: render footage mã vạch qua HyperFrames, giải mã từng frame, so với `outputLayout` |
 | `.github/workflows/ci.yml` | cache + `npx hyperframes browser ensure`, tắt telemetry |
 | `playwright.config.ts` | cổng test đọc từ `E2E_PORT` (mặc định 3100 như CI) |
 | 4:5: `FootageStage.tsx` (`stageSizes`), `motion-stage.tsx`, `exports/schema.ts`, `export-dialog.tsx`, `app/v/[token]/page.tsx` | khung feed 4:5 |
 | M8: `features/footage/lib/templates.ts`, `template-cut.ts`, `components/templates-panel.tsx`; `features/projects/lib/template-undo.ts`, `components/video-template-dialog.tsx`, `service.ts`/`actions.ts`/`schema.ts`/`queries.ts`; migration `20261019050209_project_template_undo` | template ở cấp clip và cấp video |
-| M9: `shared/motion/voice.ts`, `shared/ai/speech.ts`, `features/footage/lib/voice-script.ts`, `voiceover.ts`, `components/voice-panel.tsx`, `remotion/components/VoiceCaptions.tsx`, `remotion/voice-tracks.ts`, `remotion/hyperframes/use-track-audio.ts`; `render-process-hyperframes.ts` (thẻ `<audio>` + tải audio về trước) | giọng đọc + phụ đề |
+| M9: `shared/motion/voice.ts`, `shared/ai/speech.ts`, `features/footage/lib/voice-script.ts`, `voiceover.ts`, `components/voice-panel.tsx`, `stage/components/VoiceCaptions.tsx`, `stage/voice-tracks.ts`, `stage/hyperframes/use-track-audio.ts`; `render-process-hyperframes.ts` (thẻ `<audio>` + tải audio về trước) | giọng đọc + phụ đề |
 | `next.config.ts` | `serverExternalPackages` cho `@ffprobe-installer/ffprobe`, `ffmpeg-static` (app đo thời lượng audio) |
 | `Dockerfile`, `.dockerignore`, `deploy/build.env` | **một image cho cả app và worker**: user `node`, Chrome của HyperFrames, font Noto (tiếng Việt), tắt telemetry; `next build` dùng placeholder trong `deploy/build.env` |
 | `deploy/local/compose.yml`, `deploy/local/app.env` | stack local (M7): Postgres, SeaweedFS, migrate, tạo bucket, app (cổng 3300), worker (giới hạn 4 CPU / 6 GB) |
-| `shared/motion/recipe.ts`, `footage/lib/recipe-template.ts`, `footage/components/recipe-form.tsx` | template nấu ăn (M12): schema công thức, `applyRecipe` (thuần), form; graphic mới `list` và `step` trong `shared/motion/graphics.ts` + `remotion/components/Graphics.tsx` |
+| `shared/motion/recipe.ts`, `footage/lib/recipe-template.ts`, `footage/components/recipe-form.tsx` | template nấu ăn (M12): schema công thức, `applyRecipe` (thuần), form; graphic mới `list` và `step` trong `shared/motion/graphics.ts` + `stage/components/Graphics.tsx` |
 | `shared/ai/image.ts`, `footage/lib/recipe-pictures.ts`, `footage/components/recipe-pictures.tsx`, `shared/lib/image-type.ts` | ảnh cho công thức (M12 bước 1b): adapter `IMAGE_PROVIDER` (`openai` \| `test`, test = PNG giữ chỗ), lưu ảnh trong thư mục clip (`pictures/upload-…`, `pictures/ai-…`), action `uploadRecipePicture`/`makeRecipePicture` (giới hạn 60 ảnh AI/ngày), link ký sẵn `pictureUrls` đi kèm `voiceUrls` tới stage và bản export |
 | `footage/lib/recipe-layout.ts`, `footage/lib/recipe-messages.ts`, `projects/service.ts` (`applyRecipeToVideo`) | bố cục công thức trên 1 hoặc nhiều clip (thuần, có test), lời giải thích khi không vừa, áp công thức cho cả video (giọng đọc lưu vào thư mục clip chứa bước đó) |
 | `shared/motion/story.ts`, `shared/motion/ken-burns.ts`, `footage/lib/story-template.ts`, `footage/components/story-form.tsx`, `footage/lib/processing.ts` (`photoArgs`), `projects/service.ts` (`applyStoryToVideo`) | template timeline (M12 bước 2): dữ liệu câu chuyện, Ken Burns, bố cục chương trên 1 hoặc nhiều clip, form, ảnh → clip tĩnh, áp cho cả video |
 | `shared/motion/versions.ts`, `footage/lib/translate.ts`, `footage/components/languages-panel.tsx`, `projects/components/video-languages-dialog.tsx`, `projects/service.ts` (`translateVideo`), `exports/*` (ngôn ngữ) | bản dịch (M13 A): dữ liệu phiên bản + kiểm tra lỗi thời (`wordsHash`), dịch chữ (AI hoặc stand-in), đọc lại lời, chọn ngôn ngữ khi export |
 | `exports/lib/post-kit.ts`, `exports/components/posting-kit.tsx`, `exports/actions.ts` (`writePosts`, `saveShareCover`) | bộ đăng bài (M13 B): chữ của video → bài đăng theo nền tảng (AI hoặc stand-in), ảnh bìa vẽ bằng canvas trong trình duyệt, lưu ảnh bìa cho link chia sẻ |
 | `shared/email/send-email.ts`, `env-schema.ts` | `EMAIL_TRANSPORT=console`: in email (magic link) ra log thay vì gửi qua Resend |
-| `src/remotion/hyperframes/stage-player.tsx`, `player-clock.ts` (mới) | player của editor thay `@remotion/player`: đồng hồ `requestAnimationFrame` (có phát ngược), co giãn vừa khung, API `play/pause/seekTo/isPlaying/getCurrentFrame` + sự kiện `frameupdate/seeked/play/pause/ended` |
-| `next.config.ts` | `turbopack.resolveAlias`: `remotion` → shim (app không còn runtime Remotion) |
+| `src/stage/hyperframes/stage-player.tsx`, `player-clock.ts` (mới) | player của editor thay `@remotion/player`: đồng hồ `requestAnimationFrame` (có phát ngược), co giãn vừa khung, API `play/pause/seekTo/isPlaying/getCurrentFrame` + sự kiện `frameupdate/seeked/play/pause/ended` |
 | `motion-stage.tsx`, `project-player.tsx`, `footage-editor.tsx`, `stage-items-layer.tsx` | dùng `StagePlayer`/`StagePlayerRef` |
-| `src/shared/config/env-schema.ts`, `.env.example` | thêm `RENDER_ENGINE` (`hyperframes` mặc định) |
 | `package.json` | thêm `hyperframes@0.8.164`, `esbuild@0.28.2` (ghim chính xác) |
 
 ## 4. Dựng lại trên máy mới
@@ -74,7 +72,7 @@ git clone https://github.com/ThangLuuQuoc/videoeditor.git && cd videoeditor
 git switch hyperframes-export        # nếu main chưa có nhánh này
 npm ci                               # chạy cả prisma generate
 npx next typegen                     # sinh PageProps/RouteContext, nếu không typecheck báo lỗi
-npm run typecheck && npx eslint src/remotion src/shared/render src/shared/config
+npm run typecheck && npx eslint src/stage src/shared/render src/shared/config
 ```
 
 Render thử project 2 clip (không cần DB/S3):
@@ -83,12 +81,9 @@ Render thử project 2 clip (không cần DB/S3):
 # terminal 1: phục vụ footage thử qua HTTP có Range (giống link S3 đã ký)
 node docs/hyperframes/spike-phase0/e2e/serve.mjs docs/hyperframes/spike-phase0/reelpilot-bridge/fixtures 8791
 # terminal 2, ở thư mục gốc repo
-SAMPLE_MEDIA_URL=http://127.0.0.1:8791/footage.mp4 RENDER_ENGINE=hyperframes TSX_TSCONFIG_PATH=tsconfig.json \
+SAMPLE_MEDIA_URL=http://127.0.0.1:8791/footage.mp4 TSX_TSCONFIG_PATH=tsconfig.json \
   node --env-file=docs/hyperframes/spike-phase0/e2e/ci.env --conditions=react-server --import tsx \
   docs/hyperframes/spike-phase0/e2e/render-sample.mts out-hyperframes.mp4
-# so sánh: cùng lệnh với RENDER_ENGINE=remotion (lần đầu Remotion tải Chrome Headless Shell ~190 MB), rồi
-#   ffmpeg -i out-remotion.mp4 -i out-hyperframes.mp4 -lavfi "psnr;ssim" -f null -
-# Chạy từng render một: chạy song song trên máy ít RAM, compositor của Remotion đã hết bộ nhớ (exit 3221226505).
 ```
 
 `ci.env` chỉ chứa **giá trị placeholder giống CI** (`.github/workflows/ci.yml`), không có secret thật.
@@ -184,7 +179,7 @@ docker run --rm --memory=6g --cpus=4 --env-file docs/hyperframes/spike-phase0/e2
 ## 6. Quyết định còn mở (cần chủ dự án)
 
 - ~~License mã ReelPilot~~: **đã chốt 19/10, không cần quan tâm** (repo gốc public, đi kèm video hướng dẫn). Nơi deploy: **chỉ Docker local** để test (V3 Q3).
-- **License Remotion**: nếu công ty thuộc diện miễn phí (≤ 3 người) thì lý do chuyển engine chủ yếu là định hướng dài hạn. Cần xác nhận lại trên remotion.pro.
+- ~~**License Remotion**~~: hết cần lo từ 25/12/2026, không còn gói Remotion nào.
 - D1–D4 trong `ke-hoach-trien-khai-v2.md` mục 3. D1 (nguồn dữ liệu gốc) coi như đã có đáp án: `src/shared/motion`.
 
 ## 7. Bước tiếp theo

@@ -5,7 +5,7 @@
 
 ## 1. Điều kiện để một hiệu ứng dùng được trong ReelPilot
 
-1. **Preview = render** (`ke-hoach-v3.md`, nguyên tắc 3): hiệu ứng phải chạy trong `src/remotion` qua shim, để `StagePlayer` và export ra giống nhau. Vì vậy hiệu ứng ffmpeg (`xfade`, `lut3d`, `noise`…) **không hợp**: chúng chỉ có ở export.
+1. **Preview = render** (`ke-hoach-v3.md`, nguyên tắc 3): hiệu ứng phải chạy trong `src/stage` qua shim, để `StagePlayer` và export ra giống nhau. Vì vậy hiệu ứng ffmpeg (`xfade`, `lut3d`, `noise`…) **không hợp**: chúng chỉ có ở export.
 2. **Tính theo frame**: hình ở frame N chỉ phụ thuộc N. Không dùng `requestAnimationFrame`, CSS animation tự chạy hay `Math.random()`.
 3. **Chạy được bằng GPU phần mềm**: export đang dùng `--no-browser-gpu` (README mục 5, điểm 21).
 4. **License cho phép đóng gói vào một công cụ**, không chỉ cho phép "dùng trong video". Nhiều nguồn miễn phí chỉ cho vế sau.
@@ -26,7 +26,7 @@
 
 ## 3. cinetic: nguồn hợp nhất
 
-cinetic là bộ skill làm video ra mắt sản phẩm, cùng loại video với ReelPilot. Component của nó viết bằng React và `useCurrentFrame()`, đúng mô hình của `src/remotion`.
+cinetic là bộ skill làm video ra mắt sản phẩm, cùng loại video với ReelPilot. Component của nó viết bằng React và `useCurrentFrame()`, đúng mô hình của `src/stage`.
 
 **Mức tương thích với shim** (đếm theo import, gồm cả import gián tiếp):
 
@@ -101,9 +101,9 @@ Hai hiệu ứng mới lệch ngang mức hiệu ứng có sẵn. Chỗ lệch n
 - **Chuyển ý tưởng, không chép component.** cinetic nhận hai cảnh hoặc một dòng chữ; ReelPilot tính kiểu cho từng lớp và cho chữ xuống dòng. Phần giữ lại là các con số (thời lượng, độ phóng, đường cong), nên con số 104/178 ở mục 3 chỉ là gợi ý. Hai món này **không cần** `interpolate`, `Easing` hay `spring`.
 - **Phải thử nhiều kiểu căn.** `InkLine` gốc chỉ cho dòng căn giữa. Với chữ căn phải, từ mới rơi ra ngoài lề; vì vậy chỉ dòng căn giữa không có hộp nền mới trượt về giữa.
 - **Nhịp phải theo thời lượng chữ của mình:** 6 khung mỗi từ thay vì 9, và tối đa 1,5 s cho cả câu.
-- Bộ lọc của lớp giờ nằm ở một chỗ (`src/remotion/components/layer-look.tsx`), nên chuyển cảnh sau đổi độ sáng hay độ mờ mà không phải sửa bốn nơi.
+- Bộ lọc của lớp giờ nằm ở một chỗ (`src/stage/components/layer-look.tsx`), nên chuyển cảnh sau đổi độ sáng hay độ mờ mà không phải sửa bốn nơi.
 
-**Chưa kiểm tra:** thao tác trong editor thật (cần `.env` và database), và engine xuất bằng Remotion.
+**Chưa kiểm tra:** thao tác trong editor thật (cần `.env` và database).
 
 ## 9. Bước 2, phần chuyển cảnh và kiểu chữ (25/12/2026)
 
@@ -126,11 +126,11 @@ Hai hiệu ứng mới lệch ngang mức hiệu ứng có sẵn. Chỗ lệch n
 | Shove, Speed cut, Blur sweep | 31,6 dB | 13/255 |
 | Tile flood, Glitch, Speed cut, Scramble | 28,9 dB | 19/255 (một khung Glitch tách màu; các khung khác tối đa 14) |
 
-**Cách làm:** mã chuyển cảnh nằm trong `src/remotion/compositions/transitions.ts`. Dải, tách màu và mặt nạ hình là SVG trong `layer-look.tsx`, dùng chung cho export, preview và ảnh thu nhỏ; mỗi lớp vẫn chỉ có **một** thẻ `<video>`.
+**Cách làm:** mã chuyển cảnh nằm trong `src/stage/compositions/transitions.ts`. Dải, tách màu và mặt nạ hình là SVG trong `layer-look.tsx`, dùng chung cho export, preview và ảnh thu nhỏ; mỗi lớp vẫn chỉ có **một** thẻ `<video>`.
 
 **Lưu ý khi dùng:** Glitch nhấp nháy nhanh, chỉ nên dùng một lần trong một video. Scramble hợp nhãn ngắn, không hợp câu dài.
 
-**Chưa kiểm tra:** thao tác và ảnh thu nhỏ trong editor thật, tốc độ phát preview trên máy yếu, khung dọc 9:16 (mới có test cho Tile flood), và engine xuất bằng Remotion.
+**Chưa kiểm tra:** thao tác và ảnh thu nhỏ trong editor thật, tốc độ phát preview trên máy yếu, và khung dọc 9:16 (mới có test cho Tile flood).
 
 ## 10. Bước 2, phần nền và template (25/12/2026)
 
@@ -164,4 +164,4 @@ Clip đã áp template từ trước giữ nguyên như cũ; chỉ lần áp m�
 
 **Tốc độ export:** nền làm chậm thêm khoảng 7–8% (đo một lần: Feature demo 55,9 → 60,2 s, Launch 151,6 → 162,7 s, bốn bản chạy cùng lúc). Launch chậm hơn hẳn Feature demo ngay cả khi không có nền; nhiều khả năng do ống kính "cinematic", chưa đo riêng.
 
-**Chưa kiểm tra:** thao tác trong editor thật (cần `.env` và database), tốc độ phát preview trên máy yếu, và engine xuất bằng Remotion.
+**Chưa kiểm tra:** thao tác trong editor thật (cần `.env` và database), và tốc độ phát preview trên máy yếu.

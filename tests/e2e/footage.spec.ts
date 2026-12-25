@@ -262,7 +262,7 @@ test("playback keeps going through saves and refreshes to the very end", async (
   const card = page.getByRole("listitem").filter({ hasText: "Product demo" })
   await expect(card.getByText("Ready")).toBeVisible({ timeout: 60_000 })
   await card.getByRole("link", { name: "Product demo" }).click()
-  // The Remotion Player owns time: read it from the transport bar.
+  // The player owns time: read it from the transport bar.
   const position = page.getByLabel("Playback position")
 
   // A look saves every moment; wait out the saves while paused.

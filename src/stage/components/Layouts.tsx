@@ -1,4 +1,8 @@
-import { AbsoluteFill, useCurrentFrame, useVideoConfig } from "remotion"
+import {
+  AbsoluteFill,
+  useCurrentFrame,
+  useVideoConfig,
+} from "../hyperframes/runtime"
 
 import {
   readableOn,

@@ -5,7 +5,7 @@ import { join } from "node:path"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
 
 // Real database, real storage and a real render (headless Chrome +
-// Remotion's ffmpeg): runs where a bucket exists.
+// ffmpeg): runs where a bucket exists.
 const hasStorage = Boolean(process.env.NEON_BRANCH || process.env.STORAGE_TESTS)
 
 describe.runIf(hasStorage)("renderExport job", () => {

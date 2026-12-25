@@ -2,9 +2,9 @@ import "server-only"
 
 import { z } from "zod"
 
-import type { ProjectStageClip } from "@/remotion/compositions/ProjectStage"
-import { renderFontFamily, stageFontsWith } from "@/remotion/fonts"
-import type { RenderProps } from "@/remotion/Root"
+import type { ProjectStageClip } from "@/stage/compositions/ProjectStage"
+import { renderFontFamily, stageFontsWith } from "@/stage/fonts"
+import type { RenderProps } from "@/stage/RenderVideo"
 import { db } from "@/shared/db"
 import {
   defaultClipTransition,

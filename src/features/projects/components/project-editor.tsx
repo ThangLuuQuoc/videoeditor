@@ -18,7 +18,7 @@ import {
   ScreenRecorder,
   stageFontsFor,
 } from "@/features/footage/client"
-import { projectSlots } from "@/remotion/compositions/ProjectStage"
+import { projectSlots } from "@/stage/compositions/ProjectStage"
 import { cn } from "@/shared/lib/utils"
 import { err, type Result } from "@/shared/lib/result"
 import {

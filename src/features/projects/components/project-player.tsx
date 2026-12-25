@@ -20,17 +20,17 @@ import {
   framesFor,
   stageFps,
   stageSizes,
-} from "@/remotion/compositions/FootageStage"
+} from "@/stage/compositions/FootageStage"
 import {
   ProjectStage,
   projectDurationMs,
   type ProjectStageProps,
-} from "@/remotion/compositions/ProjectStage"
+} from "@/stage/compositions/ProjectStage"
 import {
   StagePlayer,
   type StagePlayerRef,
-} from "@/remotion/hyperframes/stage-player"
-import { voiceTracks } from "@/remotion/voice-tracks"
+} from "@/stage/hyperframes/stage-player"
+import { voiceTracks } from "@/stage/voice-tracks"
 import { useFullscreen, useSpaceToPlay } from "@/shared/hooks/use-player-keys"
 import { cn } from "@/shared/lib/utils"
 import { Button } from "@/shared/ui/button"

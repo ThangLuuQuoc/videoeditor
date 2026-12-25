@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { renderFontFamily, stageFontsWith } from "@/remotion/fonts"
+import { renderFontFamily, stageFontsWith } from "@/stage/fonts"
 import { adFonts } from "@/shared/config/ad-fonts"
 import { defaultPresentation } from "@/shared/motion"
 

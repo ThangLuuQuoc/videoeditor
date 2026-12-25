@@ -4,7 +4,7 @@ import {
   Sequence,
   useCurrentFrame,
   useVideoConfig,
-} from "remotion"
+} from "../hyperframes/runtime"
 
 import {
   calloutSide,

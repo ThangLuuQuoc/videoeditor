@@ -1,4 +1,4 @@
-import { AbsoluteFill, useVideoConfig } from "remotion"
+import { AbsoluteFill, useVideoConfig } from "../hyperframes/runtime"
 
 import { lineAt, type Voice } from "@/shared/motion"
 

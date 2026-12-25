@@ -5,7 +5,7 @@ import {
   Sequence,
   useCurrentFrame,
   useVideoConfig,
-} from "remotion"
+} from "../hyperframes/runtime"
 
 import {
   backdropStyle,
@@ -92,7 +92,7 @@ export type FootageStageProps = {
   /**
    * The editor's live preview (StagePlayer): persistent videos that
    * never wait on the network. Renders leave it off for frame-exact parts.
-   * (A prop, not getRemotionEnvironment(): that differs between the
+   * (A prop, not read from the environment: that differs between the
    * server's HTML and the browser, which broke hydration.)
    */
   preview?: boolean

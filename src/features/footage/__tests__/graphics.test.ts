@@ -155,7 +155,7 @@ describe("layers and focus areas", () => {
   })
 
   it("stacks by layer, lens above dimming and marks above both", async () => {
-    const { screenZ } = await import("@/remotion/components/Graphics")
+    const { screenZ } = await import("@/stage/components/Graphics")
     const at = (kind: "spotlight" | "magnifier" | "callout", track: number) =>
       screenZ({
         ...graphicItemSchema.parse({
@@ -172,7 +172,7 @@ describe("layers and focus areas", () => {
   })
 
   it("masks the shape, or everything but it", async () => {
-    const { focusMask } = await import("@/remotion/components/Graphics")
+    const { focusMask } = await import("@/stage/components/Graphics")
     const box = { x: 0.25, y: 0.25, w: 0.5, h: 0.5 }
     const decode = (css: string) =>
       decodeURIComponent(css.slice('url("data:image/svg+xml;utf8,'.length, -2))

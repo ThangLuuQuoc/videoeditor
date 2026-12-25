@@ -32,8 +32,7 @@ env:
   AWS_REGION: us-east-1
   STORAGE_TESTS: "1"
   NEXT_PUBLIC_APP_URL: http://localhost:3100
-  # Exports render with HyperFrames by default (RENDER_ENGINE); no telemetry
-  # or update checks from CI runs.
+  # Exports render with HyperFrames; no telemetry or update checks from CI.
   HYPERFRAMES_NO_TELEMETRY: "1"
   HYPERFRAMES_NO_UPDATE_CHECK: "1"
   # Voiceover with the development tone (no provider account in CI).
@@ -64,14 +63,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Exports render in Chrome Headless Shell, which Remotion downloads on
-      # first use (~190 MB); restored after npm ci, which clears node_modules.
-      - name: Cache Remotion's headless browser
-        uses: actions/cache@v4
-        with:
-          path: node_modules/.remotion
-          key: remotion-browser-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-          restore-keys: remotion-browser-${{ runner.os }}-
       # HyperFrames renders in its own Chrome Headless Shell (Puppeteer's cache).
       - name: Cache HyperFrames' headless browser
         uses: actions/cache@v4
@@ -123,14 +114,6 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Exports render in Chrome Headless Shell, which Remotion downloads on
-      # first use (~190 MB); restored after npm ci, which clears node_modules.
-      - name: Cache Remotion's headless browser
-        uses: actions/cache@v4
-        with:
-          path: node_modules/.remotion
-          key: remotion-browser-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-          restore-keys: remotion-browser-${{ runner.os }}-
       # HyperFrames renders in its own Chrome Headless Shell (Puppeteer's cache).
       - name: Cache HyperFrames' headless browser
         uses: actions/cache@v4

@@ -4,7 +4,7 @@
 //   TSX_TSCONFIG_PATH=tsconfig.json node --env-file=docs/hyperframes/spike-phase0/e2e/ci.env \
 //     --conditions=react-server --import tsx docs/hyperframes/spike-phase0/e2e/render-voice.mts out.mp4
 import { renderVideo } from "@/shared/render"
-import type { RenderProps } from "@/remotion/RenderVideo"
+import type { RenderProps } from "@/stage/RenderVideo"
 import { defaultPresentation, placeLines } from "@/shared/motion"
 
 const base = process.env.SAMPLE_MEDIA_BASE ?? "http://127.0.0.1:8791"
