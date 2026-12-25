@@ -15,6 +15,9 @@ export const textAnimations = [
   "typewriter",
   "number-ticker",
   "tracking-in",
+  "ink-line",
+  "blur-sweep",
+  "scramble",
 ] as const
 export type TextAnimation = (typeof textAnimations)[number]
 
@@ -47,6 +50,18 @@ export const textAnimationLabels: Record<
   "tracking-in": {
     label: "Tracking in",
     hint: "Letters draw together. Bold titles.",
+  },
+  "ink-line": {
+    label: "Ink line",
+    hint: "Words land one by one and ink in as the line re-centers.",
+  },
+  "blur-sweep": {
+    label: "Blur sweep",
+    hint: "Letters come into focus from left to right. Calm, for a quote.",
+  },
+  scramble: {
+    label: "Scramble",
+    hint: "Random characters lock into the words. Techy, for short labels.",
   },
 }
 
@@ -147,6 +162,142 @@ export function countNumbers(text: string, t: number) {
     return fraction ? `${grouped}.${fraction}` : grouped
   })
   return found ? counted : null
+}
+
+// Ink line, after InkLine in cinetic (MIT, see THIRD_PARTY_NOTICES.md): the
+// line as set in its final place, each word drawn where the line would be
+// with only the words said so far.
+
+/** Frames from a word landing to its full ink, and until the line rests. */
+export const inkSettleFrames = 4
+export const inkRestFrames = 10
+
+/**
+ * Frames between words: a spoken pace, quicker when a long text would
+ * take over 1.5 s to say.
+ */
+export const inkGap = (words: number) =>
+  Math.min(6, 45 / Math.max(1, words - 1))
+
+/** What's left of a glide `frames` after it starts from rest (1 → 0). */
+const glideLeft = (frames: number) => {
+  if (frames <= 0) return 1
+  const x = frames / 2
+  return (1 + x) * Math.exp(-x)
+}
+
+/**
+ * How far each word sits from its final place at `frame`, in the units of
+ * `words` (their final left edges and widths, and which line they're on).
+ * Every word lands close to the word before it, its space opening by a
+ * glide from rest. With `recenter` the line also stays centred on the
+ * words said so far: a new word lands past the line's end and the line
+ * glides back around it. Without, words land in their final place.
+ */
+export function inkLineShifts(
+  words: { line: number; left: number; width: number }[],
+  frame: number,
+  recenter: boolean
+) {
+  const gap = inkGap(words.length)
+  const left = words.map((_, i) => glideLeft(frame - i * gap))
+  const space = (i: number) => {
+    const before = words[i - 1]
+    return before && before.line === words[i]!.line
+      ? words[i]!.left - before.left - before.width
+      : 0
+  }
+  return words.map((word, i) => {
+    let shift = 0
+    words.forEach((other, k) => {
+      if (other.line !== word.line || words[k - 1]?.line !== other.line) return
+      // Room still to be made for a word after the line's first…
+      if (recenter) shift += 0.5 * (space(k) + other.width) * left[k]!
+      // …and the part of its space still to open.
+      if (k <= i) shift -= 0.6 * space(k) * left[k]!
+    })
+    return shift
+  })
+}
+
+// Blur sweep and scramble, after BlurSweep and ScrambleType in cinetic (MIT,
+// see THIRD_PARTY_NOTICES.md). Both take 1.5 s at most, however long the text.
+
+/** The letters a reader sees: an accent or an emoji stays in one piece. */
+export const letters = (text: string) =>
+  Array.from(
+    new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(text),
+    ({ segment }) => segment
+  )
+
+/** Letters in the soft front of a blur sweep. */
+const sweepFront = 7
+const sweepSpeed = (count: number) => Math.max(0.8, (count + sweepFront) / 45)
+/** Frames a sweep takes over `count` letters. */
+export const sweepFrames = (count: number) =>
+  Math.ceil((count + sweepFront) / sweepSpeed(count))
+/** How sharp letter `index` of `count` is at `frame` (0–1). */
+export function sweepFocus(index: number, count: number, frame: number) {
+  const t = (frame * sweepSpeed(count) - index) / sweepFront
+  return t <= 0 ? 0 : t >= 1 ? 1 : 1 - 2 ** (-10 * t)
+}
+
+/** Characters about as wide as the letter they stand in for. */
+const scrambleGlyphs = {
+  narrow: "ijlrt1!/[](){}",
+  wide: "mwMW@%&",
+  capital: "ABCDEGHKNPQRSUVXYZ023456789#$&",
+  other: "abcdeghknopqsuvxyz023456789$?*+=<>",
+}
+const glyphsFor = (letter: string) => {
+  // Without its accents: "ị" is as narrow as "i".
+  const base = letter.normalize("NFD")[0] ?? letter
+  if (/[ijlrtfI1.,:;!'’|()[\]-]/.test(base)) return scrambleGlyphs.narrow
+  if (/[mwMW@%]/.test(base)) return scrambleGlyphs.wide
+  return /[A-Z]/.test(base) ? scrambleGlyphs.capital : scrambleGlyphs.other
+}
+/** Frames a wrong character holds, and before the first letters lock. */
+const scrambleHold = 3
+const scrambleLockAfter = 8
+const scrambleGap = (count: number) => Math.min(3, 37 / Math.max(1, count - 1))
+/** Frames until every one of `count` letters is right. */
+export const scrambleFrames = (count: number) =>
+  Math.ceil(scrambleLockAfter + scrambleGap(count) * Math.max(0, count - 1))
+
+/** 0–1, the same every time for the same numbers. */
+const noise = (a: number, b: number) => {
+  const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453
+  return x - Math.floor(x)
+}
+
+/**
+ * What stands in for each of `chars` at `frame`: a wrong character, or null
+ * once it's right (spaces always are). Letters lock in a scattered order
+ * that's the same on every frame; `lit` marks the odd one to pick out.
+ */
+export function scrambleAt(chars: string[], frame: number) {
+  // Two texts on screen together don't run through the same characters.
+  const seed = chars.reduce(
+    (sum, char) => (sum * 31 + char.codePointAt(0)!) % 997,
+    7
+  )
+  const order = chars
+    .map((char, i) => ({ i, blank: /^\s*$/.test(char), rank: noise(i, seed) }))
+    .filter(({ blank }) => !blank)
+    .sort((a, b) => a.rank - b.rank)
+  const gap = scrambleGap(order.length)
+  const step = Math.floor(Math.max(0, frame) / scrambleHold)
+  const wrong = chars.map((): { glyph: string; lit: boolean } | null => null)
+  order.forEach(({ i }, rank) => {
+    if (frame >= scrambleLockAfter + rank * gap) return
+    const glyphs = glyphsFor(chars[i]!)
+    const pick = Math.floor(noise(i * 13 + step, seed + 1) * glyphs.length)
+    wrong[i] = {
+      glyph: glyphs[pick]!,
+      lit: noise(i + step * 3, seed + 2) > 0.8,
+    }
+  })
+  return wrong
 }
 
 /** 0 (black) … 1 (white), WCAG relative luminance of a #rrggbb colour. */

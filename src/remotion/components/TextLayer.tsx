@@ -8,10 +8,19 @@ import {
 
 import {
   countNumbers,
+  inkGap,
+  inkLineShifts,
+  inkRestFrames,
+  inkSettleFrames,
+  letters,
   luminance,
   parseSwap,
   plainText,
   readableOn,
+  scrambleAt,
+  scrambleFrames,
+  sweepFocus,
+  sweepFrames,
   toOutputNearest,
   type ClipEdit,
   type Presentation,
@@ -118,6 +127,12 @@ function entryFrames(animation: TextAnimation, text: string) {
       return 24
     case "tracking-in":
       return 22
+    case "ink-line":
+      return Math.ceil(inkGap(words) * (words - 1)) + inkRestFrames
+    case "blur-sweep":
+      return sweepFrames(letters(plainText(text)).length)
+    case "scramble":
+      return scrambleFrames(plainText(text).replace(/\s/g, "").length)
   }
 }
 
@@ -515,7 +530,197 @@ export function AnimatedText({
         </span>
       )
     }
+    case "ink-line":
+      return (
+        <InkLine
+          words={words}
+          frame={frame}
+          emphasisColor={emphasisColor}
+          // In a box, a word landing past the line's end would stick out.
+          boxed={
+            item.role === "label" ||
+            item.role === "caption" ||
+            item.background !== null
+          }
+        />
+      )
+    case "blur-sweep":
+      return <BlurSweep words={words} frame={frame} accent={emphasisColor} />
+    case "scramble":
+      return <Scramble words={words} frame={frame} accent={emphasisColor} />
   }
+}
+
+type LetterStyleProps = {
+  words: ReturnType<typeof tokens>
+  frame: number
+  /** The emphasised words' colour. */
+  accent: string | undefined
+}
+
+/** Each token's letters, and where its first one is in the whole text. */
+function lettersOf(words: LetterStyleProps["words"]) {
+  let start = 0
+  return words.map((token) => {
+    const chars = letters(token.text)
+    const from = start
+    start += chars.length
+    return { token, chars, from }
+  })
+}
+
+/**
+ * Letters sharpen from left to right inside a soft front. They're plain
+ * inline boxes, never moved, so the text sits and wraps exactly as it does
+ * when it's settled.
+ */
+function BlurSweep({ words, frame, accent }: LetterStyleProps) {
+  const parts = lettersOf(words)
+  const count = parts.reduce((sum, { chars }) => sum + chars.length, 0)
+  return (
+    <span>
+      {parts.map(({ token, chars, from }, i) => (
+        <span key={i} style={{ color: token.emphasis ? accent : undefined }}>
+          {token.space
+            ? token.text
+            : chars.map((char, k) => {
+                const e = sweepFocus(from + k, count, frame)
+                return (
+                  <span
+                    key={k}
+                    style={{
+                      opacity: Math.min(1, e * 1.4),
+                      filter:
+                        e < 0.99
+                          ? `blur(${((1 - e) * 0.15).toFixed(3)}em)`
+                          : undefined,
+                    }}
+                  >
+                    {char}
+                  </span>
+                )
+              })}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+/**
+ * Random characters that lock into the real letters, a few in the accent.
+ * Each is drawn over its letter's own place, which is laid out from the
+ * start, so the line never jitters or wraps differently on the way.
+ */
+function Scramble({ words, frame, accent }: LetterStyleProps) {
+  const parts = lettersOf(words)
+  const wrong = scrambleAt(
+    parts.flatMap(({ chars }) => chars),
+    frame
+  )
+  // Before its start (a split's words wait for the frame to glide aside).
+  if (frame < 0) return <span style={{ opacity: 0 }}>{plainOf(words)}</span>
+  return (
+    <span>
+      {parts.map(({ token, chars, from }, i) => (
+        <span key={i} style={{ color: token.emphasis ? accent : undefined }}>
+          {chars.map((char, k) => {
+            const stand = wrong[from + k]
+            return stand ? (
+              <span key={k} style={{ position: "relative" }}>
+                <span style={{ opacity: 0 }}>{char}</span>
+                <span
+                  aria-hidden
+                  style={{
+                    position: "absolute",
+                    left: "50%",
+                    bottom: 0,
+                    transform: "translateX(-50%)",
+                    color: stand.lit ? accent : undefined,
+                  }}
+                >
+                  {stand.glyph}
+                </span>
+              </span>
+            ) : (
+              <span key={k}>{char}</span>
+            )
+          })}
+        </span>
+      ))}
+    </span>
+  )
+}
+
+const plainOf = (words: LetterStyleProps["words"]) =>
+  words.map((token) => token.text).join("")
+
+/**
+ * Words land one by one, faint, and ink in; a centred line re-centres
+ * around them. The text is laid out whole from the start (so it wraps as
+ * every other style does) and each word is moved from its final place,
+ * measured on every frame: a font, size or wrap that changes is right at
+ * once. The move is set on the elements rather than kept in state, so it's
+ * in the same commit as the frame, in the render as in the preview.
+ */
+function InkLine({
+  words,
+  frame,
+  emphasisColor,
+  boxed,
+}: {
+  words: ReturnType<typeof tokens>
+  frame: number
+  emphasisColor: string | undefined
+  /** It has a background: words must stay inside the line's final width. */
+  boxed: boolean
+}) {
+  const ref = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => {
+    const box = ref.current
+    if (!box) return
+    const spans = [...box.children].filter(
+      (child): child is HTMLElement =>
+        child instanceof HTMLElement && child.dataset.word !== undefined
+    )
+    let line = 0
+    const measured = spans.map((span, i) => {
+      // offsetLeft/Top ignore the moves set below.
+      if (i > 0 && span.offsetTop > spans[i - 1]!.offsetTop) line += 1
+      return { line, left: span.offsetLeft, width: span.offsetWidth }
+    })
+    // Only a centred line re-centres: one that keeps to an edge would
+    // land its words past that edge.
+    const centered = getComputedStyle(box).textAlign === "center"
+    const shifts = inkLineShifts(measured, frame, centered && !boxed)
+    spans.forEach((span, i) => {
+      span.style.transform = `translateX(${shifts[i]!.toFixed(2)}px)`
+    })
+  })
+  const said = words.filter((token) => !token.space)
+  const gap = inkGap(said.length)
+  return (
+    <span ref={ref}>
+      {words.map((token, i) => {
+        if (token.space) return <span key={i}>{token.text}</span>
+        const age = frame - said.indexOf(token) * gap
+        return (
+          <span
+            key={i}
+            data-word=""
+            style={{
+              display: "inline-block",
+              color: token.emphasis ? emphasisColor : undefined,
+              // A quarter of the ink: the grey a word lands in, on any ground.
+              opacity:
+                age < 0 ? 0 : 0.25 + 0.75 * clamp01(age / inkSettleFrames),
+            }}
+          >
+            {token.text}
+          </span>
+        )
+      })}
+    </span>
+  )
 }
 
 /**

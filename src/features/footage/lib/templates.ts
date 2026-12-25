@@ -2,6 +2,7 @@ import {
   outputDuration,
   toSource,
   transitionDefaults,
+  type BackdropPattern,
   type GraphicItem,
   type Presentation,
   type Shot,
@@ -17,9 +18,9 @@ import { motionPrompts } from "./motion-prompts"
 
 /**
  * Templates (build plan §7.16): a finished style in one click — a camera
- * look, text animation, lens, transitions, what happens to still parts, an
- * intro slide and an end card — built only from the presets the editor
- * already has. "AI first cut" runs the AI director with the template's
+ * look, text animation, lens, transitions, a background pattern, what
+ * happens to still parts, an intro slide and an end card — built only from
+ * the presets the editor already has. "AI first cut" runs the AI director with the template's
  * instruction first, then applies the template on top.
  */
 export const templateIds = [
@@ -38,6 +39,8 @@ export type Template = {
   shape: "16:9" | "9:16"
   look: string
   textAnimation: TextAnimation
+  /** Lines on the background, behind the screen and on its cards. */
+  pattern: BackdropPattern
   lens: string
   /** Between the clip's parts, and between a video's clips. */
   transition: Transition["kind"]
@@ -54,12 +57,13 @@ export const templates: Template[] = [
   {
     id: "launch",
     title: "Launch video",
-    hint: "Rise in, glide between moments, cinematic lens, a title slide.",
+    hint: "Rise in, cross falls between moments, cinematic lens, a title slide.",
     shape: "16:9",
     look: "launch",
     textAnimation: "word-rise",
+    pattern: "orbits",
     lens: "cinematic",
-    transition: "zoom",
+    transition: "fall",
     stillParts: "speed",
     introSlide: true,
     instruction: prompt("Product launch"),
@@ -67,10 +71,11 @@ export const templates: Template[] = [
   {
     id: "feature-demo",
     title: "Feature demo",
-    hint: "Calm zooms that keep the interface readable; slow parts cut.",
+    hint: "Calm zooms that keep the interface readable, words said one by one; slow parts cut.",
     shape: "16:9",
     look: "tour",
-    textAnimation: "mask-reveal",
+    textAnimation: "ink-line",
+    pattern: "grid",
     lens: "sharp",
     transition: "push",
     stillParts: "cut",
@@ -80,12 +85,13 @@ export const templates: Template[] = [
   {
     id: "social-ad",
     title: "Social ad",
-    hint: "Portrait 9:16, punchy moves, whip pans, keywords that swap in.",
+    hint: "Portrait 9:16, punchy moves, speed cuts, keywords that swap in.",
     shape: "9:16",
     look: "hype",
     textAnimation: "keyword-swap",
+    pattern: "none",
     lens: "shallow",
-    transition: "whip",
+    transition: "speed",
     stillParts: "cut",
     introSlide: false,
     instruction: prompt("High energy"),
@@ -93,10 +99,11 @@ export const templates: Template[] = [
   {
     id: "walkthrough",
     title: "Walkthrough",
-    hint: "Slow dolly moves, sharp lens, blur dissolves; nothing cut.",
+    hint: "Slow dolly moves, sharp lens, blur dissolves, text that comes into focus; nothing cut.",
     shape: "16:9",
     look: "dolly",
-    textAnimation: "blur-resolve",
+    textAnimation: "blur-sweep",
+    pattern: "none",
     lens: "sharp",
     transition: "blur",
     stillParts: "speed",
@@ -169,6 +176,7 @@ export function applyTemplate(
     ...presentation,
     edit,
     textStyle: { animation: template.textAnimation },
+    backdropPattern: template.pattern,
     ...(lens ? { lens: lens.lens } : {}),
     ...(from
       ? {

@@ -16,6 +16,11 @@ export const transitionKinds = [
   "zoom",
   "blur",
   "iris",
+  "fall",
+  "shove",
+  "speed",
+  "tiles",
+  "glitch",
 ] as const
 export type TransitionKind = (typeof transitionKinds)[number]
 export const transitionDirections = ["left", "right", "up", "down"] as const
@@ -36,6 +41,19 @@ export const transitionDefaults: Record<
   zoom: { label: "Zoom through", durationMs: 450, directions: [] },
   blur: { label: "Blur dissolve", durationMs: 500, directions: [] },
   iris: { label: "Circle reveal", durationMs: 600, directions: [] },
+  fall: { label: "Cross fall", durationMs: 400, directions: [] },
+  shove: {
+    label: "Strip shove",
+    durationMs: 600,
+    directions: ["left", "right"],
+  },
+  speed: {
+    label: "Speed cut",
+    durationMs: 400,
+    directions: ["left", "right", "up", "down"],
+  },
+  tiles: { label: "Tile flood", durationMs: 1000, directions: [] },
+  glitch: { label: "Glitch", durationMs: 270, directions: [] },
 }
 
 export const speeds = [1, 1.5, 2, 4, 8] as const

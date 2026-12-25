@@ -265,7 +265,7 @@ Stock presenters (a still portrait + a Kokoro voice) were built in M3 and remove
 - **Acceptance:** the export matches the preview; share links work signed out and stop working when turned off.
 
 ### 7.16 templates & AI first cut (Later — not in V1)
-- **Templates:** launch video, feature demo, social ad (9:16), walkthrough — each a preset of look, text style, lens, transitions, an intro slide and an end card.
+- **Templates:** launch video, feature demo, social ad (9:16), walkthrough — each a preset of look, text style, lens, transitions, a background pattern, an intro slide and an end card.
 - **AI first cut:** pick a template; the AI director (§7.4b H) edits every clip of the project in that style, as one undoable change.
 - **Acceptance:** applying a template gives a finished-looking video; it can be undone.
 

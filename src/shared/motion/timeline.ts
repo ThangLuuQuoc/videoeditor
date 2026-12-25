@@ -252,13 +252,6 @@ export function cameraStyle(pose: CameraPose) {
   }
 }
 
-/** CSS background for the stage. */
-export function backgroundStyle(background: Presentation["background"]) {
-  return background.kind === "gradient"
-    ? `linear-gradient(135deg, ${background.from}, ${background.to})`
-    : background.from
-}
-
 /**
  * The frame's corner radius as CSS. `radius` is a % of the stage's width,
  * turned into one length (container units) so corners are round. A plain

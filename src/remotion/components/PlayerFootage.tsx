@@ -2,6 +2,8 @@ import { useCallback, useEffect, useId, useRef, useState } from "react"
 
 import type { Transition } from "@/shared/motion"
 
+import { LookDefs, lookCss, type LayerLook } from "./layer-look"
+
 /**
  * The footage as the editor's preview plays it (StagePlayer only; the
  * render keeps a Sequence per part, which is frame-exact).
@@ -24,14 +26,6 @@ export type PlayerPart = {
   speed: number
   enter: Transition | null
   exit: Transition | null
-}
-
-type Look = {
-  transform?: string
-  opacity?: number
-  clipPath?: string
-  blur?: number
-  whipBlur?: number
 }
 
 /** Seconds of drift before a playing video is re-seeked. */
@@ -108,7 +102,7 @@ export function PlayerFootage({
   /** The Player is playing forward (reverse and paused seek per frame). */
   playing: boolean
   /** Transition styles for a part at a moment (from the composition). */
-  styleFor: (part: PlayerPart, localMs: number) => Look
+  styleFor: (part: PlayerPart, localMs: number) => LayerLook
   onVideoError?: () => void
 }) {
   const [states, setStates] = useState<[VideoState, VideoState]>([
@@ -272,12 +266,12 @@ function Slot({
   staged: boolean
   adMs: number
   playing: boolean
-  styleFor: (part: PlayerPart, localMs: number) => Look
+  styleFor: (part: PlayerPart, localMs: number) => LayerLook
   onState: (slot: number, state: VideoState) => void
   onVideoError?: () => void
 }) {
   const ref = useRef<HTMLVideoElement>(null)
-  const filterId = useId().replace(/:/g, "")
+  const lookId = useId().replace(/:/g, "")
   useSyncedVideo(ref, {
     at,
     ready,
@@ -309,32 +303,16 @@ function Slot({
     }
   }, [slot, onState])
   const look = active ? styleFor(active, adMs - active.outStartMs) : {}
-  const whip = look.whipBlur ?? 0
   return (
     <div
       style={{
         position: "absolute",
         inset: 0,
         zIndex: z,
-        transform: look.transform,
-        opacity: staged ? 0 : look.opacity,
-        clipPath: look.clipPath,
-        filter:
-          whip > 0.1
-            ? `url(#${filterId})`
-            : look.blur
-              ? `blur(${look.blur.toFixed(2)}px)`
-              : undefined,
+        ...lookCss(staged ? { opacity: 0 } : look, lookId),
       }}
     >
-      {whip > 0.1 && (
-        // The whip's horizontal-only blur, as in the render.
-        <svg width="0" height="0" style={{ position: "absolute" }}>
-          <filter id={filterId}>
-            <feGaussianBlur stdDeviation={`${whip.toFixed(2)} 0`} />
-          </filter>
-        </svg>
-      )}
+      <LookDefs look={look} id={lookId} />
       <video
         ref={ref}
         src={videoUrl}

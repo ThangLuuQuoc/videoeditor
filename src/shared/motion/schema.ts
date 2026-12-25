@@ -1,5 +1,6 @@
 import { z } from "zod"
 
+import { backdropPatternSchema } from "./backdrop"
 import { clipEditSchema } from "./edit"
 import { graphicItemSchema, graphicLimits } from "./graphics"
 import { kenBurnsModes } from "./ken-burns"
@@ -70,6 +71,8 @@ export const presentationSchema = z.object({
     from: hexColor,
     to: hexColor,
   }),
+  /** Lines on the background (backdrop.ts); older styles have none. */
+  backdropPattern: backdropPatternSchema,
   /** A slow drift of light across the background (constant, linear). */
   animatedBackground: z.boolean().default(false),
   frame: z.object({

@@ -13,13 +13,10 @@ import {
   type Transition,
 } from "@/shared/motion"
 
+import { LookDefs, lookCss, type LayerLook } from "../components/layer-look"
 import { defaultStageFonts, type StageFonts } from "../components/TextLayer"
-import {
-  FootageStage,
-  partLook,
-  stageDurationMs,
-  type LayerLook,
-} from "./FootageStage"
+import { FootageStage, stageDurationMs } from "./FootageStage"
+import { partLook } from "./transitions"
 
 export type ProjectStageClip = {
   /** The footage's id (stable while its links are re-signed). */
@@ -86,7 +83,7 @@ export function ProjectStage({
   onVideoError,
 }: ProjectStageProps) {
   const frame = useCurrentFrame()
-  const { fps, width } = useVideoConfig()
+  const { fps, width, height } = useVideoConfig()
   const timeMs = (frame / fps) * 1000
   const { slots } = projectSlots(clips)
   const unit = width / 100
@@ -112,8 +109,7 @@ export function ProjectStage({
                 : null,
           },
           timeMs - slot.startMs,
-          { x: 0.5, y: 0.5 },
-          unit
+          { irisAt: { x: 0.5, y: 0.5 }, unit, aspect: width / height }
         )
         const showing = timeMs >= slot.startMs && timeMs < slot.endMs
         return (
@@ -158,31 +154,15 @@ function ClipLayer({
   look: LayerLook
   children: React.ReactNode
 }) {
-  const filterId = useId().replace(/:/g, "")
-  const whip = look.whipBlur ?? 0
+  const lookId = useId().replace(/:/g, "")
   return (
     <AbsoluteFill
       style={{
         overflow: "hidden",
-        transform: look.transform,
-        opacity: look.opacity,
-        clipPath: look.clipPath,
-        filter:
-          whip > 0.1
-            ? `url(#${filterId})`
-            : look.blur
-              ? `blur(${look.blur.toFixed(2)}px)`
-              : undefined,
+        ...lookCss(look, lookId),
       }}
     >
-      {whip > 0.1 && (
-        // The whip's horizontal-only blur, as between a clip's parts.
-        <svg width="0" height="0" style={{ position: "absolute" }}>
-          <filter id={filterId}>
-            <feGaussianBlur stdDeviation={`${whip.toFixed(2)} 0`} />
-          </filter>
-        </svg>
-      )}
+      <LookDefs look={look} id={lookId} />
       {children}
     </AbsoluteFill>
   )

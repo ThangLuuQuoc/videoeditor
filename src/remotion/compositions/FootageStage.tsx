@@ -8,7 +8,7 @@ import {
 } from "remotion"
 
 import {
-  backgroundStyle,
+  backdropStyle,
   kenBurnsAt,
   cameraSpeed,
   cameraStyle,
@@ -43,6 +43,7 @@ import {
   StageGraphics,
   timedGraphics,
 } from "../components/Graphics"
+import { LookDefs, lookCss } from "../components/layer-look"
 import { VoiceCaptions } from "../components/VoiceCaptions"
 import {
   defaultStageFonts,
@@ -50,6 +51,8 @@ import {
   textColors,
   type StageFonts,
 } from "../components/TextLayer"
+
+import { partLook } from "./transitions"
 
 /** Frames per second of the stage (footage is converted to 30fps). */
 export const stageFps = 30
@@ -115,12 +118,6 @@ export const stageDurationMs = (props: {
 
 /** Strongest blur, in % of the stage width (about 4px at 1080p). */
 const maxBlur = 0.22
-
-const clamp01 = (t: number) => Math.min(1, Math.max(0, t))
-const easeInOutCubic = (t: number) =>
-  t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2
-const easeInOutQuart = (t: number) =>
-  t < 0.5 ? 8 * t ** 4 : 1 - (-2 * t + 2) ** 4 / 2
 
 /**
  * The screen recording on its stage: background, frame, the kept parts of
@@ -235,6 +232,13 @@ export function FootageStage({
     : []
 
   const colors = textColors(presentation.background, accents)
+  const backdrop = backdropStyle(
+    {
+      background: presentation.background,
+      pattern: presentation.backdropPattern,
+    },
+    { frame: frameNumber, width, height, accent: colors.stageAccent }
+  )
   const irisAt = { x: pose.focusX, y: pose.focusY }
   const playerParts: PlayerPart[] = layout.map((part, i) => {
     const next = layout[i + 1]
@@ -266,13 +270,13 @@ export function FootageStage({
     logoUrl,
     brandName,
     siteLabel,
-    background: backgroundStyle(presentation.background),
+    background: backdrop,
   }
 
   return (
     <AbsoluteFill
       style={{
-        background: backgroundStyle(presentation.background),
+        background: backdrop,
         overflow: "hidden",
       }}
     >
@@ -347,7 +351,11 @@ export function FootageStage({
                     adMs={timeMs}
                     playing={playing}
                     styleFor={(part, localMs) =>
-                      partLook(part, localMs, irisAt, unit)
+                      partLook(part, localMs, {
+                        irisAt,
+                        unit,
+                        aspect: frameWidth / frameHeight,
+                      })
                     }
                     onVideoError={onVideoError}
                   />
@@ -402,6 +410,7 @@ export function FootageStage({
                           irisAt={{ x: pose.focusX, y: pose.focusY }}
                           unit={unit}
                           onVideoError={onVideoError}
+                          outStartMs={part.outStartMs}
                           partFrom={from}
                           magnifiers={magnifiers}
                           frameWidth={frameWidth}
@@ -507,6 +516,7 @@ function PartLayer({
   irisAt,
   unit,
   onVideoError,
+  outStartMs,
   partFrom,
   magnifiers,
   frameWidth,
@@ -521,52 +531,38 @@ function PartLayer({
   irisAt: { x: number; y: number }
   unit: number
   onVideoError?: () => void
+  outStartMs: number
   /** Where this part starts in the ad, and magnifiers in ad frames. */
   partFrom: number
   magnifiers: { item: GraphicItem; from: number; frames: number }[]
   frameWidth: number
   frameHeight: number
 }) {
-  const filterId = useId().replace(/:/g, "")
-  const localFrame = useCurrentFrame()
-  const localMs = (localFrame / stageFps) * 1000
-  const adFrame = partFrom + localFrame
-  const inT =
-    enter && enter.durationMs > 0 ? clamp01(localMs / enter.durationMs) : 1
-  const outT =
-    exit && exit.durationMs > 0
-      ? clamp01((localMs - (lengthMs - exit.durationMs)) / exit.durationMs)
-      : 0
-  const look = {
-    ...(enter && inT < 1 ? enterStyle(enter, inT, irisAt, unit) : {}),
-    ...(exit && outT > 0 ? exitStyle(exit, outT, unit) : {}),
-  }
-  const whip = look.whipBlur ?? 0
+  const lookId = useId().replace(/:/g, "")
+  const adFrame = partFrom + useCurrentFrame()
+  // From the part's exact start, not the frame it was rounded to: the parts
+  // on each side of a transition must read the same moment, or a push shows
+  // a gap between them.
+  const localMs = (adFrame / stageFps) * 1000 - outStartMs
+  const look = partLook(
+    { outStartMs: 0, outEndMs: lengthMs, enter, exit },
+    localMs,
+    {
+      irisAt,
+      unit,
+      aspect: frameWidth / frameHeight,
+    }
+  )
 
   return (
     <div
       style={{
         position: "absolute",
         inset: 0,
-        transform: look.transform,
-        opacity: look.opacity,
-        clipPath: look.clipPath,
-        filter:
-          whip > 0.1
-            ? `url(#${filterId})`
-            : look.blur
-              ? `blur(${look.blur.toFixed(2)}px)`
-              : undefined,
+        ...lookCss(look, lookId),
       }}
     >
-      {whip > 0.1 && (
-        // A horizontal-only blur: CSS blur() can't blur in one direction.
-        <svg width="0" height="0" style={{ position: "absolute" }}>
-          <filter id={filterId}>
-            <feGaussianBlur stdDeviation={`${whip.toFixed(2)} 0`} />
-          </filter>
-        </svg>
-      )}
+      <LookDefs look={look} id={lookId} />
       {/* Renders only (the preview plays PlayerFootage): exact frames. */}
       <OffthreadVideo
         src={videoUrl}
@@ -615,126 +611,6 @@ function PartLayer({
         ))}
     </div>
   )
-}
-
-export type LayerLook = {
-  transform?: string
-  opacity?: number
-  clipPath?: string
-  blur?: number
-  whipBlur?: number
-}
-
-const pushOffset = (direction: Transition["direction"], amount: number) =>
-  direction === "left"
-    ? `translateX(${amount}%)`
-    : direction === "right"
-      ? `translateX(${-amount}%)`
-      : direction === "up"
-        ? `translateY(${amount}%)`
-        : `translateY(${-amount}%)`
-
-/** The incoming part at progress `t` (0 → 1). */
-export function enterStyle(
-  transition: Transition,
-  t: number,
-  irisAt: { x: number; y: number },
-  unit: number
-): LayerLook {
-  switch (transition.kind) {
-    case "push": {
-      const e = easeInOutCubic(t)
-      return { transform: pushOffset(transition.direction, (1 - e) * 100) }
-    }
-    case "whip": {
-      const e = easeInOutQuart(t)
-      return {
-        transform: pushOffset(transition.direction, (1 - e) * 100),
-        whipBlur: Math.sin(Math.PI * e) * 2.4 * unit,
-      }
-    }
-    case "zoom": {
-      const e = easeInOutCubic(t)
-      return {
-        transform: `scale(${0.88 + 0.12 * e})`,
-        opacity: e,
-        blur: (1 - e) * 0.4 * unit,
-      }
-    }
-    case "blur": {
-      const e = easeInOutCubic(t)
-      return { opacity: e, blur: Math.sin(Math.PI * e) * 0.5 * unit }
-    }
-    case "iris": {
-      // A circle opening from where the camera is looking.
-      const e = easeInOutCubic(t)
-      return {
-        clipPath: `circle(${(e * 150).toFixed(2)}% at ${(irisAt.x * 100).toFixed(1)}% ${(irisAt.y * 100).toFixed(1)}%)`,
-      }
-    }
-    default:
-      return {}
-  }
-}
-
-/** The outgoing part at progress `t` (0 → 1) of the next part's entry. */
-export function exitStyle(
-  transition: Transition,
-  t: number,
-  unit: number
-): LayerLook {
-  switch (transition.kind) {
-    case "push": {
-      const e = easeInOutCubic(t)
-      return { transform: pushOffset(transition.direction, -e * 100) }
-    }
-    case "whip": {
-      const e = easeInOutQuart(t)
-      return {
-        transform: pushOffset(transition.direction, -e * 100),
-        whipBlur: Math.sin(Math.PI * e) * 2.4 * unit,
-      }
-    }
-    case "zoom": {
-      const e = easeInOutCubic(t)
-      return {
-        transform: `scale(${1 + 0.35 * e})`,
-        blur: e * 0.4 * unit,
-      }
-    }
-    case "blur": {
-      const e = easeInOutCubic(t)
-      return { blur: Math.sin(Math.PI * e) * 0.5 * unit }
-    }
-    default:
-      return {}
-  }
-}
-
-/** A part's transition look at `localMs` into it (enter and exit). */
-export function partLook(
-  part: {
-    outStartMs: number
-    outEndMs: number
-    enter: Transition | null
-    exit: Transition | null
-  },
-  localMs: number,
-  irisAt: { x: number; y: number },
-  unit: number
-): LayerLook {
-  const lengthMs = part.outEndMs - part.outStartMs
-  const { enter, exit } = part
-  const inT =
-    enter && enter.durationMs > 0 ? clamp01(localMs / enter.durationMs) : 1
-  const outT =
-    exit && exit.durationMs > 0
-      ? clamp01((localMs - (lengthMs - exit.durationMs)) / exit.durationMs)
-      : 0
-  return {
-    ...(enter && inT < 1 ? enterStyle(enter, inT, irisAt, unit) : {}),
-    ...(exit && outT > 0 ? exitStyle(exit, outT, unit) : {}),
-  }
 }
 
 /**

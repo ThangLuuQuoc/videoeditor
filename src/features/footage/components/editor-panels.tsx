@@ -14,6 +14,9 @@ import { useId, useState, useSyncExternalStore } from "react"
 
 import { cn } from "@/shared/lib/utils"
 import {
+  backdropPatternLabels,
+  backdropPatterns,
+  backdropStyle,
   backgroundStyle,
   cameraLimits,
   cameraStyle,
@@ -802,6 +805,56 @@ export function StylePanel({
               onChange={(to) => set("background", { ...background, to }, "to")}
             />
           )}
+        </Field>
+        <Field>
+          <span className="text-sm font-medium" id="backdrop-pattern-label">
+            Pattern
+          </span>
+          <div
+            role="group"
+            aria-labelledby="backdrop-pattern-label"
+            className="grid grid-cols-4 gap-2"
+          >
+            {backdropPatterns.map((pattern) => {
+              const isCurrent = presentation.backdropPattern === pattern
+              return (
+                <button
+                  key={pattern}
+                  type="button"
+                  aria-pressed={isCurrent}
+                  onClick={() =>
+                    set("backdropPattern", pattern, "backdrop-pattern")
+                  }
+                  className="flex flex-col items-center gap-1 rounded-md p-1 text-xs outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "h-8 w-full rounded-md border",
+                      isCurrent && "ring-2 ring-ring"
+                    )}
+                    style={{
+                      // The corner of a small stage, settled.
+                      background: backdropStyle(
+                        { background, pattern },
+                        {
+                          frame: 30,
+                          width: 72,
+                          height: 72,
+                          accent: brandColors[0] ?? "#facc15",
+                        }
+                      ),
+                    }}
+                  />
+                  {backdropPatternLabels[pattern].label}
+                </button>
+              )
+            })}
+          </div>
+          <FieldDescription>
+            {backdropPatternLabels[presentation.backdropPattern].hint} Shows
+            around the screen, and on title slides and end cards.
+          </FieldDescription>
         </Field>
         <SliderField
           label="Rounded corners"

@@ -10,13 +10,10 @@ import {
   ScissorsIcon,
   Trash2Icon,
 } from "lucide-react"
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 
-import {
-  enterStyle,
-  exitStyle,
-  type LayerLook,
-} from "@/remotion/compositions/FootageStage"
+import { LookDefs, lookCss } from "@/remotion/components/layer-look"
+import { enterStyle, exitStyle } from "@/remotion/compositions/transitions"
 import { cn } from "@/shared/lib/utils"
 import {
   speeds,
@@ -41,17 +38,6 @@ const directionIcons: Record<TransitionDirection, React.ComponentType> = {
   up: ArrowUpIcon,
   down: ArrowDownIcon,
 }
-
-const lookCss = (look: LayerLook): React.CSSProperties => ({
-  transform: look.transform,
-  opacity: look.opacity,
-  clipPath: look.clipPath,
-  filter: look.blur
-    ? `blur(${look.blur.toFixed(2)}px)`
-    : look.whipBlur
-      ? `blur(${(look.whipBlur / 2).toFixed(2)}px)`
-      : undefined,
-})
 
 function subscribeReducedMotion(onChange: () => void) {
   const query = window.matchMedia("(prefers-reduced-motion: reduce)")
@@ -98,11 +84,12 @@ function TransitionPreview({ transition }: { transition: Transition }) {
     }
   }, [transition.kind])
 
-  const unit = 0.6 // a thumbnail is ~60px wide
-  const at = { x: 0.5, y: 0.5 }
+  const id = useId().replace(/:/g, "")
+  // A thumbnail is ~100 × 40px; its blurs as if it were smaller still.
+  const scene = { irisAt: { x: 0.5, y: 0.5 }, unit: 0.6, aspect: 2.5 }
   const cut = transition.kind === "cut"
-  const incoming = cut ? {} : t < 1 ? enterStyle(transition, t, at, unit) : {}
-  const outgoing = cut ? {} : t > 0 ? exitStyle(transition, t, unit) : {}
+  const incoming = cut ? {} : t < 1 ? enterStyle(transition, t, scene) : {}
+  const outgoing = cut ? {} : t > 0 ? exitStyle(transition, t, scene) : {}
   return (
     <span
       aria-hidden
@@ -110,14 +97,18 @@ function TransitionPreview({ transition }: { transition: Transition }) {
     >
       <span
         className="absolute inset-0 flex items-center justify-center bg-foreground/70"
-        style={lookCss(outgoing)}
+        style={lookCss(outgoing, `${id}-out`)}
       >
+        <LookDefs look={outgoing} id={`${id}-out`} />
         <span className="h-1.5 w-6 rounded-full bg-background/80" />
       </span>
       <span
         className="absolute inset-0 flex items-center justify-center bg-chroma-strong"
-        style={cut ? { opacity: t >= 0.5 ? 1 : 0 } : lookCss(incoming)}
+        style={
+          cut ? { opacity: t >= 0.5 ? 1 : 0 } : lookCss(incoming, `${id}-in`)
+        }
       >
+        <LookDefs look={incoming} id={`${id}-in`} />
         <span className="size-3 rounded-full bg-background/80" />
       </span>
     </span>

@@ -51,6 +51,16 @@ describe("applyTemplate", () => {
     expect(presentation.template).toBe("launch")
   })
 
+  it("sets its background pattern, and clears one it doesn't use", () => {
+    const grid = applyTemplate(templateById("feature-demo")!, base)
+    expect(grid.presentation.backdropPattern).toBe("grid")
+    const plain = applyTemplate(templateById("social-ad")!, {
+      ...base,
+      current: grid,
+    })
+    expect(plain.presentation.backdropPattern).toBe("none")
+  })
+
   it("keeps the background when the kit has no colours", () => {
     const { presentation } = applyTemplate(launch, { ...base, brandColors: [] })
     expect(presentation.background).toEqual(defaultPresentation.background)

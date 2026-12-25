@@ -1,6 +1,7 @@
 export * from "./presets"
 export * from "./schema"
 export * from "./timeline"
+export * from "./backdrop"
 export * from "./edit"
 export * from "./text"
 export * from "./lens"
